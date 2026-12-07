@@ -52,7 +52,7 @@ C_SPY = "#9E9A90"
 C_DD = "#9E472A"
 
 CHART_FONT = dict(
-    family="Inter, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Microsoft YaHei, sans-serif",
+    family="Inter, IBM Plex Sans SC, Noto Sans SC, -apple-system, BlinkMacSystemFont, PingFang SC, sans-serif",
     size=11.5,
     color=C_INK,
 )
@@ -62,9 +62,11 @@ FX_BOUNDS = {"HKD": (7.40, 8.20), "CNY": (5.80, 8.80)}
 
 st.markdown(
     """<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Noto+Serif+SC:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css');
+@import url('https://cdn.jsdelivr.net/npm/@ibm/plex-sans-sc@1.1.0/css/ibm-plex-sans-sc-all.min.css');
 :root, html, body { color-scheme: light; }
-html, body, [class*="css"] { font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+html, body, [class*="css"] { font-family: Inter, "IBM Plex Sans SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 .stApp { background: #F7F6F2; color: #141413; }
 header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(232, 229, 220, 0.6); }
 .block-container { padding-top: 1.05rem; padding-bottom: 3rem; max-width: min(1300px, 100%); }
@@ -79,15 +81,15 @@ header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !importan
 .sx-desk-hdr { display: flex; align-items: center; gap: 10px; padding: 2px 0 10px 0; border-bottom: 1px solid #E2DFD5; margin-bottom: 10px; }
 .sx-monogram { width: 28px; height: 28px; border-radius: 7px; background: #141413; color: #FFFFFF; font-family: "Newsreader", Georgia, serif; font-size: 0.84rem; font-weight: 600; letter-spacing: 0.03em; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .sx-desk-eyebrow { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.10em; color: #8A877E; text-transform: uppercase; line-height: 1.1; }
-.sx-desk-title { font-family: "Newsreader", "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 1.08rem; font-weight: 600; color: #141413; line-height: 1.2; margin-top: 1px; }
+.sx-desk-title { font-family: "Newsreader", "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", Georgia, serif; font-size: 1.15rem; font-weight: 600; color: #141413; line-height: 1.22; margin-top: 1px; letter-spacing: 0.02em; }
 .sx-desk-acct { background: #FAF9F6; border: 1px solid #E0DDD2; border-radius: 11px; padding: 10px 12px; margin: 0 0 8px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .sx-desk-acct-k { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.05em; color: #8A877E; text-transform: uppercase; }
-.sx-desk-acct-v { font-family: Inter, sans-serif; font-size: 0.88rem; font-weight: 600; color: #141413; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.sx-desk-acct-v { font-family: Inter, "IBM Plex Sans SC", "Noto Sans SC", sans-serif; font-size: 0.88rem; font-weight: 600; color: #141413; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .sx-masthead { container-type: inline-size; background: #FFFFFF; border: 1px solid #E8E5DC; border-radius: 16px; padding: 18px 26px 0 26px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(20, 20, 19, 0.02), 0 10px 28px rgba(20, 20, 19, 0.024); overflow: hidden; }
 .sx-eyebrow-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 11px; border-bottom: 1px solid #F1EFE8; font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase; color: #8A877E; font-weight: 600; }
 .sx-fx-meta { font-family: "JetBrains Mono", Inter, monospace; font-size: 0.70rem; letter-spacing: 0.01em; text-transform: none; color: #6E6B63; font-weight: 500; font-variant-numeric: tabular-nums; }
 .sx-hero-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px 28px; padding: 15px 0 16px 0; }
-.sx-title { font-family: "Newsreader", "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 2.02rem; font-weight: 500; color: #141413; margin: 0; line-height: 1.15; letter-spacing: -0.015em; }
+.sx-title { font-family: "Newsreader", "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", Georgia, serif; font-size: 2.14rem; font-weight: 600; color: #141413; margin: 0; line-height: 1.18; letter-spacing: 0.025em; }
 .sx-subtitle { font-size: 0.80rem; color: #75726A; margin-top: 5px; letter-spacing: 0.01em; }
 .sx-hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 @media (max-width: 700px) { .sx-hero-right { align-items: flex-start; } }
@@ -112,7 +114,7 @@ header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !importan
 @media (max-width: 820px) { .sx-period-meta { justify-content: flex-start; height: auto; padding-bottom: 4px; } }
 .sx-card-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 12px 0; padding-bottom: 11px; border-bottom: 1px solid #F1EFE8; }
 .sx-card-hdr-left { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.sx-card-title { font-family: "Newsreader", "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 1.08rem; font-weight: 500; color: #141413; letter-spacing: -0.005em; }
+.sx-card-title { font-family: "Newsreader", "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", Georgia, serif; font-size: 1.15rem; font-weight: 600; color: #141413; letter-spacing: 0.02em; }
 .sx-inline-hero { font-size: 1.14rem; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
 .sx-inline-stats { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.75rem; color: #6E6B63; font-variant-numeric: tabular-nums; }
 .sx-inline-stats b { color: #141413; font-weight: 600; }
@@ -139,7 +141,7 @@ header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !importan
 .sx-w-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 108px; }
 .sx-w-track { width: 52px; height: 5px; border-radius: 999px; background: #F0EDE4; overflow: hidden; display: inline-block; flex-shrink: 0; }
 .sx-w-fill { height: 100%; border-radius: 999px; }
-.sx-thesis { color: #57554F; font-size: 0.79rem; line-height: 1.45; min-width: 180px; max-width: 360px; white-space: normal; word-break: break-word; }
+.sx-thesis { font-family: Inter, "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", serif; color: #4A4842; font-size: 0.87rem; line-height: 1.52; letter-spacing: 0.015em; min-width: 180px; max-width: 370px; white-space: normal; word-break: break-word; }
 /* 侧边栏行情卡、回执单与清仓摘要 */
 .sx-mkt-badge { display: flex; flex-direction: column; gap: 4px; padding: 8px 11px; border-radius: 9px; font-size: 0.75rem; margin: 2px 0 8px 0; border: 1px solid #E2DFD5; background: #F4F2EC; color: #262522; font-variant-numeric: tabular-nums; }
 .sx-mkt-pos { padding-top: 4px; border-top: 1px dashed #DFDCD2; font-size: 0.72rem; color: #57554F; }
@@ -159,6 +161,7 @@ div[data-testid="stExpander"] { background: #FFFFFF; border: 1px solid #E8E5DC; 
 .stButton > button, .stDownloadButton > button { border-radius: 9px; border-color: #DFDCD2; background: #FFFFFF; color: #141413; font-weight: 500; font-size: 0.82rem; transition: all 0.14s ease; }
 .stButton > button:hover, .stDownloadButton > button:hover { border-color: #141413; background: #FAF9F6; }
 [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div { border-radius: 8px !important; background: #FFFFFF !important; border-color: #DFDCD2 !important; }
+[data-baseweb="textarea"] textarea { font-family: Inter, "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", serif !important; font-size: 0.88rem !important; line-height: 1.5 !important; }
 .sx-footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid #E8E5DC; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; font-size: 0.68rem; letter-spacing: 0.07em; color: #8A877E; text-transform: uppercase; }
 footer { visibility: hidden; }
 .plotly-notifier, .modebar { display: none !important; }
@@ -172,6 +175,14 @@ footer { visibility: hidden; }
 # ==========================================
 def h_esc(val) -> str:
     return html.escape(str(val if val is not None else ""), quote=True)
+
+
+def fmt_thesis_html(raw_note) -> str:
+    s = str(raw_note if raw_note is not None else "").strip()
+    if not s:
+        return '<span style="color:#C2BEB4;">—</span>'
+    lines = [h_esc(ln.strip()) for ln in s.replace("\r\n", "\n").replace("\r", "\n").split("\n") if ln.strip()]
+    return "<br>".join(lines) if lines else '<span style="color:#C2BEB4;">—</span>'
 
 
 def queue_toast(msg: str):
@@ -1272,7 +1283,7 @@ def render_holdings_html_table(rows_list: list) -> str:
         '<div class="sx-tbl-wrap"><table class="sx-tbl"><thead><tr>',
         '<th>证券标的</th><th>方向</th><th class="num">持仓数量</th>',
         '<th class="num">成本 → 现价 (原币)</th><th class="num">市值 (USD)</th>',
-        '<th class="num">净值权重</th><th class="num">未实现盈亏</th>',
+        '<th class="num">净值权重</th><th class="num">未实现盈亏</th><th>投研逻辑 / 备注</th>',
         '</tr></thead><tbody>',
     ]
     for r in rows_list:
@@ -1325,6 +1336,7 @@ def render_holdings_html_table(rows_list: list) -> str:
                 f' &nbsp;<span class="sx-pill {p_cls}" style="padding:1px 7px;font-size:0.72rem;">{fmt_pct(pnl_p, 1, signed=True)}</span>'
             )
 
+        note_html = fmt_thesis_html(r.get("Thesis", ""))
         parts.append(
             f'<tr>'
             f'<td><span class="sx-tkr-cell"><span class="sx-tkr-code">{h_esc(tkr)}</span>{b_mkt}</span></td>'
@@ -1333,7 +1345,8 @@ def render_holdings_html_table(rows_list: list) -> str:
             f'<td class="num">{px_html}</td>'
             f'<td class="num" style="font-weight:600;">{mv_html}</td>'
             f'<td class="num">{w_html}</td>'
-            f'<td class="num">{pnl_html}</td>'
+            f'<td class="num" style="white-space:nowrap;">{pnl_html}</td>'
+            f'<td class="sx-thesis">{note_html}</td>'
             f'</tr>'
         )
     parts.append('</tbody></table></div>')
@@ -1427,8 +1440,7 @@ def render_blotter_html_table(display_df: pd.DataFrame) -> str:
                 post_s = fmt_shares(ps)
 
         notional_u = float(r["Notional_USD"])
-        rsn = str(r.get("Reason", "") or "").strip()
-        rsn_html = h_esc(rsn) if rsn else '<span style="color:#B8B4AA;">—</span>'
+        rsn_html = fmt_thesis_html(r.get("Reason", ""))
 
         parts.append(
             f'<tr>'
@@ -2531,12 +2543,14 @@ with tab1:
                             tag_c = C_EXP_LONG if r_tx["Action"] == "BUY" else C_EXP_SHORT
                             eff_txt = h_esc(r_tx.get("Effect") or ("买入" if r_tx["Action"] == "BUY" else "卖出"))
                             tkr_esc = h_esc(r_tx["Ticker"])
-                            rsn_esc = h_esc(r_tx.get("Reason", ""))
+                            raw_rsn = str(r_tx.get("Reason", "") or "").strip()
+                            rsn_lines = [h_esc(x.strip()) for x in raw_rsn.splitlines() if x.strip()]
+                            rsn_esc = "<br>".join(rsn_lines)
                             card_lines.append(f"<span style='color:{tag_c}'><b>{eff_txt} {tkr_esc}</b></span>")
                             hover_lines.append(
                                 f"<span style='color:{tag_c}'><b>{eff_txt} {tkr_esc}</b></span> · "
                                 f"{h_esc(r_tx['CurrSym'])}{abs(r_tx['Notional_Local']):,.0f} ({fmt_money(abs(r_tx['Notional_USD']))})"
-                                + (f"<br><span style='color:#6E6B63'>{rsn_esc}</span>" if rsn_esc else "")
+                                + (f"<br><span style='color:#57554F;font-family:LXGW WenKai Screen,STKaiti,KaiTi,serif'>{rsn_esc}</span>" if rsn_esc else "")
                             )
                         fig_nav.add_trace(
                             go.Scatter(
@@ -2613,6 +2627,22 @@ with tab2:
         cn_net_p = float(eq_pos.loc[eq_pos["MarketCode"] == "CN", "Pct"].sum())
 
         vwap_map = calculate_vwap_cost_basis(df_tx_enriched, as_of_date=actual_end_ts)
+        latest_reason_map = {}
+        if not df_tx_enriched.empty:
+            sub_rsn = df_tx_enriched[
+                (df_tx_enriched["Date_Norm"] <= actual_end_ts) & (df_tx_enriched["Ticker"] != "CASH")
+            ]
+            for _, r_tx in sub_rsn.iterrows():
+                t_r = str(r_tx["Ticker"])
+                ps_r = r_tx.get("PostShares", np.nan)
+                eff_r = str(r_tx.get("Effect", "") or "")
+                if (not pd.isna(ps_r) and abs(float(ps_r)) < 0.5) or ("反手" in eff_r):
+                    latest_reason_map.pop(t_r, None)
+                if pd.isna(ps_r) or abs(float(ps_r)) >= 0.5:
+                    txt_r = str(r_tx.get("Reason", "") or "").strip()
+                    if txt_r:
+                        latest_reason_map[t_r] = txt_r
+
         enriched_pos = []
         cost_rows = []
         for r_pos in pos_data:
@@ -2621,6 +2651,7 @@ with tab2:
             item["VWAP"] = None
             item["PnL_Pct"] = np.nan
             item["PnL_USD"] = np.nan
+            item["Thesis"] = latest_reason_map.get(tkr, "") if tkr != "CASH" else ""
             if tkr != "CASH":
                 c_info = vwap_map.get(tkr)
                 cur_loc = float(r_pos["LocalPx"])
@@ -2709,6 +2740,7 @@ with tab2:
                         "权重_%": r["Pct"],
                         "浮盈亏_%": r["PnL_Pct"],
                         "浮盈亏_USD": r["PnL_USD"],
+                        "投研逻辑": r.get("Thesis", ""),
                     }
                     for r in ordered_pos
                 ])
