@@ -20,35 +20,40 @@ st.set_page_config(
 )
 
 # ==========================================
-# 2. 商业级视觉设计系统 — Editorial Ivory & Institutional Ink
+# 2. 静奢极简视觉系统 — Quiet Luxury & Swiss Editorial
 # ==========================================
-C_INK = "#151513"
-C_SUB = "#52504A"
-C_MUTED = "#858178"
-C_BORDER = "#E4DFD2"
-C_BORDER_STRONG = "#D6D0C0"
-C_CARD = "#FDFCF9"
-C_BG = "#F5F3EC"
-C_ACCENT = "#A64B2A"
+C_INK = "#141413"
+C_SUB = "#57554F"
+C_MUTED = "#8A877E"
+C_BORDER = "#E8E5DC"
+C_BORDER_STRONG = "#D8D4C8"
+C_CARD = "#FFFFFF"
+C_BG = "#F7F6F2"
+C_ACCENT = "#9E472A"
 
 # 敞口语义色（与盈亏红绿严格解耦）
-C_EXP_LONG = "#1D3B63"
-C_EXP_SHORT = "#5C6F84"
-C_EXP_CASH = "#BFB9AA"
+C_EXP_LONG = "#1B365D"
+C_EXP_LONG_FILL = "rgba(27, 54, 93, 0.78)"
+C_EXP_SHORT = "#5B6E82"
+C_EXP_SHORT_FILL = "rgba(91, 110, 130, 0.72)"
+C_EXP_CASH = "#C8C3B6"
+C_EXP_CASH_FILL = "rgba(200, 195, 182, 0.78)"
 
-# 盈亏语义色（中资买方红涨绿跌调色，温润克制）
-C_POS = "#B43E2F"
-C_NEG = "#1F6E54"
-C_FLAT = "#7A776E"
+# 盈亏语义色（克制哑光朱砂红 / 深松石绿）
+C_POS = "#B83A2D"
+C_POS_FILL = "rgba(184, 58, 45, 0.76)"
+C_NEG = "#1E6B52"
+C_NEG_FILL = "rgba(30, 107, 82, 0.76)"
+C_FLAT = "#8A877E"
 
 # 曲线语义色
-C_NAV = "#151513"
-C_SPY = "#9A958B"
-C_DD = "#A64B2A"
+C_NAV = "#141413"
+C_SPY = "#9E9A90"
+C_DD = "#9E472A"
 
 CHART_FONT = dict(
     family="Inter, -apple-system, BlinkMacSystemFont, PingFang SC, Noto Sans SC, Microsoft YaHei, sans-serif",
-    size=12,
+    size=11.5,
     color=C_INK,
 )
 
@@ -57,92 +62,104 @@ FX_BOUNDS = {"HKD": (7.40, 8.20), "CNY": (5.80, 8.80)}
 
 st.markdown(
     """<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Noto+Serif+SC:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
 :root, html, body { color-scheme: light; }
 html, body, [class*="css"] { font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-.stApp { background: #F5F3EC; color: #151513; }
-header[data-testid="stHeader"] { background: rgba(245, 243, 236, 0.84) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(228, 223, 210, 0.55); }
-.block-container { padding-top: 1.15rem; padding-bottom: 3.2rem; max-width: min(1320px, 100%); }
-[data-testid="stSidebar"] { background: #ECE8DD; border-right: 1px solid #DDD7C8; }
-[data-testid="stSidebar"] .block-container { padding-top: 0.95rem; padding-bottom: 2.2rem; }
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p, [data-testid="stSidebar"] label { color: #2A2926; }
-[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"], section.main [data-testid="stVerticalBlockBorderWrapper"] { background: #FDFCF9; border: 1px solid #E4DFD2 !important; border-radius: 14px !important; box-shadow: 0 1px 2px rgba(21, 21, 19, 0.025), 0 6px 20px rgba(21, 21, 19, 0.018); }
-[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] { background: #FAF8F2 !important; border: 1px solid #DAD4C5 !important; border-radius: 12px !important; box-shadow: 0 1px 3px rgba(21, 21, 19, 0.03) !important; }
-.sx-desk-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 10px 0; border-bottom: 1px solid #DAD4C5; margin-bottom: 10px; }
-.sx-desk-brand { display: flex; align-items: center; gap: 9px; }
-.sx-monogram { width: 30px; height: 30px; border-radius: 8px; background: #151513; color: #FDFCF9; font-family: "Newsreader", Georgia, serif; font-size: 0.88rem; font-weight: 600; letter-spacing: 0.03em; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 1px 3px rgba(21, 21, 19, 0.16); }
-.sx-desk-eyebrow { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.09em; color: #858178; text-transform: uppercase; line-height: 1.1; }
-.sx-desk-title { font-family: "Newsreader", "Songti SC", Georgia, serif; font-size: 1.12rem; font-weight: 600; color: #151513; line-height: 1.2; margin-top: 1px; }
-.sx-desk-acct { background: #FAF8F2; border: 1px solid #DAD4C5; border-radius: 11px; padding: 10px 12px; margin: 0 0 10px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-.sx-desk-acct-item { min-width: 0; }
-.sx-desk-acct-k { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.05em; color: #858178; text-transform: uppercase; }
-.sx-desk-acct-v { font-family: "JetBrains Mono", Inter, monospace; font-size: 0.88rem; font-weight: 600; color: #151513; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.sx-masthead { container-type: inline-size; background: #FDFCF9; border: 1px solid #E4DFD2; border-radius: 16px; padding: 20px 26px 0 26px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(21, 21, 19, 0.025), 0 8px 24px rgba(21, 21, 19, 0.02); overflow: hidden; }
-.sx-eyebrow-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid #EFECE2; font-size: 0.70rem; letter-spacing: 0.08em; text-transform: uppercase; color: #858178; font-weight: 600; }
-.sx-brand-left { display: inline-flex; align-items: center; gap: 8px; }
-.sx-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #1F6E54; box-shadow: 0 0 0 3px rgba(31, 110, 84, 0.14); display: inline-block; }
-.sx-fx-strip { font-family: "JetBrains Mono", Inter, monospace; font-size: 0.71rem; letter-spacing: 0.01em; text-transform: none; color: #52504A; font-weight: 500; background: #F5F3EC; border: 1px solid #E4DFD2; padding: 3px 10px; border-radius: 999px; }
-.sx-hero-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px 28px; padding: 16px 0 18px 0; }
-.sx-title { font-family: "Newsreader", "Songti SC", "Noto Serif SC", Georgia, serif; font-size: 2.10rem; font-weight: 500; color: #151513; margin: 0; line-height: 1.15; letter-spacing: -0.015em; }
-.sx-subtitle { font-size: 0.82rem; color: #6B6860; margin-top: 5px; letter-spacing: 0.01em; }
-.sx-hero-metrics { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-.sx-hero-block { display: flex; flex-direction: column; align-items: flex-end; }
-@media (max-width: 720px) { .sx-hero-block { align-items: flex-start; } }
-.sx-hero-nav-lbl { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: #858178; font-weight: 600; margin-bottom: 4px; }
+.stApp { background: #F7F6F2; color: #141413; }
+header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(232, 229, 220, 0.6); }
+.block-container { padding-top: 1.05rem; padding-bottom: 3rem; max-width: min(1300px, 100%); }
+[data-testid="stSidebar"] { background: #F0EEE8; border-right: 1px solid #E3E0D6; }
+[data-testid="stSidebar"] .block-container { padding-top: 0.9rem; padding-bottom: 2rem; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p, [data-testid="stSidebar"] label { color: #262522; }
+[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"], section.main [data-testid="stVerticalBlockBorderWrapper"] { background: #FFFFFF; border: 1px solid #E8E5DC !important; border-radius: 14px !important; box-shadow: 0 1px 2px rgba(20, 20, 19, 0.02), 0 8px 24px rgba(20, 20, 19, 0.022); }
+[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] { background: #FAF9F6 !important; border: 1px solid #E0DDD2 !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(20, 20, 19, 0.02) !important; }
+.sx-sym { font-size: 0.78em; font-weight: 500; opacity: 0.58; margin-right: 1px; }
+.sx-dec { font-size: 0.76em; font-weight: 400; color: #6E6B63; }
+.sx-unit { font-size: 0.78em; font-weight: 500; opacity: 0.72; margin-left: 1px; }
+.sx-desk-hdr { display: flex; align-items: center; gap: 10px; padding: 2px 0 10px 0; border-bottom: 1px solid #E2DFD5; margin-bottom: 10px; }
+.sx-monogram { width: 28px; height: 28px; border-radius: 7px; background: #141413; color: #FFFFFF; font-family: "Newsreader", Georgia, serif; font-size: 0.84rem; font-weight: 600; letter-spacing: 0.03em; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sx-desk-eyebrow { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.10em; color: #8A877E; text-transform: uppercase; line-height: 1.1; }
+.sx-desk-title { font-family: "Newsreader", "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 1.08rem; font-weight: 600; color: #141413; line-height: 1.2; margin-top: 1px; }
+.sx-desk-acct { background: #FAF9F6; border: 1px solid #E0DDD2; border-radius: 11px; padding: 10px 12px; margin: 0 0 8px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.sx-desk-acct-k { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.05em; color: #8A877E; text-transform: uppercase; }
+.sx-desk-acct-v { font-family: Inter, sans-serif; font-size: 0.88rem; font-weight: 600; color: #141413; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.sx-masthead { container-type: inline-size; background: #FFFFFF; border: 1px solid #E8E5DC; border-radius: 16px; padding: 18px 26px 0 26px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(20, 20, 19, 0.02), 0 10px 28px rgba(20, 20, 19, 0.024); overflow: hidden; }
+.sx-eyebrow-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 11px; border-bottom: 1px solid #F1EFE8; font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase; color: #8A877E; font-weight: 600; }
+.sx-fx-meta { font-family: "JetBrains Mono", Inter, monospace; font-size: 0.70rem; letter-spacing: 0.01em; text-transform: none; color: #6E6B63; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sx-hero-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px 28px; padding: 15px 0 16px 0; }
+.sx-title { font-family: "Newsreader", "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 2.02rem; font-weight: 500; color: #141413; margin: 0; line-height: 1.15; letter-spacing: -0.015em; }
+.sx-subtitle { font-size: 0.80rem; color: #75726A; margin-top: 5px; letter-spacing: 0.01em; }
+.sx-hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+@media (max-width: 700px) { .sx-hero-right { align-items: flex-start; } }
+.sx-hero-lbl { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: #8A877E; font-weight: 600; }
 .sx-hero-val-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.sx-hero-nav-val { font-family: "Newsreader", Georgia, serif; font-size: 2.22rem; font-weight: 500; color: #151513; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
-.sx-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
-.sx-pill-pos { background: rgba(180, 62, 47, 0.10); color: #B43E2F; border: 1px solid rgba(180, 62, 47, 0.18); }
-.sx-pill-neg { background: rgba(31, 110, 84, 0.10); color: #1F6E54; border: 1px solid rgba(31, 110, 84, 0.18); }
-.sx-pill-flat { background: rgba(133, 129, 120, 0.11); color: #52504A; border: 1px solid rgba(133, 129, 120, 0.18); }
-.sx-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: #EAE5D9; border-top: 1px solid #EAE5D9; border-bottom: 1px solid #EAE5D9; margin: 0 -26px; }
-@container (max-width: 1020px) { .sx-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sx-hero-nav-val { font-family: "Newsreader", Georgia, serif; font-size: 2.32rem; font-weight: 500; color: #141413; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
+.sx-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+.sx-pill-pos { background: rgba(184, 58, 45, 0.08); color: #B83A2D; }
+.sx-pill-neg { background: rgba(30, 107, 82, 0.08); color: #1E6B52; }
+.sx-pill-flat { background: rgba(138, 135, 126, 0.10); color: #57554F; }
+.sx-kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: #F0EDE4; border-top: 1px solid #F0EDE4; margin: 0 -26px; }
+@container (max-width: 960px) { .sx-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 560px) { .sx-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 1180px) { .sx-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1120px) { .sx-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .sx-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.sx-kpi-cell { background: #FDFCF9; padding: 13px 18px 14px 18px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
-.sx-kpi-lbl { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #858178; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sx-kpi-val { font-size: 1.12rem; font-weight: 600; color: #151513; line-height: 1.22; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sx-kpi-sub { font-size: 0.73rem; color: #6B6860; margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sx-exp-footer { margin: 0 -26px; padding: 8px 26px 10px 26px; background: #F9F7F1; display: flex; flex-direction: column; gap: 6px; }
-.sx-exp-bar { display: flex; height: 5px; width: 100%; border-radius: 999px; overflow: hidden; background: #E8E3D6; gap: 1px; }
-.sx-exp-legend { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 16px; font-size: 0.71rem; color: #6B6860; font-variant-numeric: tabular-nums; }
-.sx-exp-leg-items { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.sx-leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-.sx-window-badge { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; font-size: 0.76rem; color: #52504A; font-variant-numeric: tabular-nums; padding: 6px 12px; background: #FDFCF9; border: 1px solid #E4DFD2; border-radius: 10px; }
-@media (max-width: 820px) { .sx-window-badge { justify-content: flex-start; } }
-.sx-card-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 10px 0; padding-bottom: 9px; border-bottom: 1px solid #EFECE2; }
-.sx-card-title { font-family: "Newsreader", "Songti SC", "Noto Serif SC", Georgia, serif; font-size: 1.08rem; font-weight: 500; color: #151513; letter-spacing: -0.005em; }
-.sx-card-note { font-size: 0.74rem; color: #858178; font-variant-numeric: tabular-nums; }
-.sx-stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 10px 0 12px 0; }
-@media (max-width: 900px) { .sx-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .sx-stat-strip { grid-template-columns: 1fr; } }
-.sx-stat-card { background: #FDFCF9; border: 1px solid #E4DFD2; border-radius: 12px; padding: 12px 15px; min-width: 0; box-shadow: 0 1px 2px rgba(21, 21, 19, 0.02); }
-.sx-stat-card .k { font-size: 0.69rem; color: #858178; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sx-stat-card .v { font-size: 1.12rem; font-weight: 600; color: #151513; margin-top: 4px; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sx-stat-card .s { font-size: 0.73rem; color: #6B6860; margin-top: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sx-mkt-badge { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; border-radius: 9px; font-size: 0.76rem; font-weight: 500; margin: 2px 0 9px 0; border: 1px solid #DFD9C9; background: #F4F1E8; color: #2A2926; font-variant-numeric: tabular-nums; width: 100%; box-sizing: border-box; }
-.sx-mkt-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.sx-mkt-pos { padding-top: 5px; border-top: 1px dashed #DAD4C5; font-size: 0.72rem; color: #52504A; }
-.sx-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; }
-.sx-tag-us { background: #E4ECF4; color: #1D3B63; }
-.sx-tag-hk { background: #F5E7E1; color: #9A4226; }
-.sx-tag-cn { background: #F3EBDA; color: #7C581E; }
-.sx-close-box { background: #F4F1E8; border: 1px solid #DFD9C9; border-radius: 9px; padding: 8px 11px; margin: 6px 0 10px 0; font-size: 0.75rem; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 3px; }
-.sx-close-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.stTabs [data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid #E4DFD2; background: transparent; margin-bottom: 6px; }
-.stTabs [data-baseweb="tab"] { padding: 10px 18px; font-size: 0.89rem; font-weight: 500; color: #6B6860; background: transparent; letter-spacing: 0.015em; border-radius: 8px 8px 0 0; }
-.stTabs [data-baseweb="tab"]:hover { color: #151513; background: rgba(228, 223, 210, 0.30); }
-.stTabs [aria-selected="true"] { color: #151513 !important; font-weight: 600 !important; border-bottom: 2px solid #A64B2A !important; }
-div[data-testid="stExpander"] { background: #FDFCF9; border: 1px solid #E4DFD2; border-radius: 12px; }
-[data-testid="stSidebar"] div[data-testid="stExpander"] { background: #FAF8F2; border: 1px solid #DAD4C5; }
-.stButton > button[kind="primary"], .stButton > button[data-testid="baseButton-primary"] { background: #151513 !important; border-color: #151513 !important; color: #FDFCF9 !important; border-radius: 9px; font-weight: 500; letter-spacing: 0.02em; box-shadow: 0 1px 2px rgba(21, 21, 19, 0.12); transition: all 0.15s ease; }
-.stButton > button[kind="primary"]:hover, .stButton > button[data-testid="baseButton-primary"]:hover { background: #A64B2A !important; border-color: #A64B2A !important; }
-.stButton > button, .stDownloadButton > button { border-radius: 9px; border-color: #D8D2C3; background: #FDFCF9; color: #151513; font-weight: 500; font-size: 0.84rem; transition: all 0.14s ease; }
-.stButton > button:hover, .stDownloadButton > button:hover { border-color: #A64B2A; color: #A64B2A; background: #FFFFFF; }
-[data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div { border-radius: 8px !important; background: #FFFFFF !important; border-color: #D8D2C3 !important; }
-[data-testid="stDataFrame"] { border-radius: 10px; overflow: hidden; border: 1px solid #EAE5D9; }
-.sx-footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid #E4DFD2; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; font-size: 0.70rem; letter-spacing: 0.06em; color: #858178; text-transform: uppercase; }
+.sx-kpi-cell { background: #FFFFFF; padding: 13px 20px 14px 20px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+.sx-kpi-lbl { font-size: 0.67rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8A877E; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-kpi-val { font-size: 1.15rem; font-weight: 600; color: #141413; line-height: 1.22; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-kpi-sub { font-size: 0.72rem; color: #75726A; margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-edge-bar { display: flex; height: 3px; width: calc(100% + 52px); margin: 0 -26px; background: #F0EDE4; }
+.sx-period-meta { display: flex; align-items: center; justify-content: flex-end; height: 36px; font-size: 0.75rem; color: #75726A; font-variant-numeric: tabular-nums; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 820px) { .sx-period-meta { justify-content: flex-start; height: auto; padding-bottom: 4px; } }
+.sx-card-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 12px 0; padding-bottom: 11px; border-bottom: 1px solid #F1EFE8; }
+.sx-card-hdr-left { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.sx-card-title { font-family: "Newsreader", "Noto Serif SC", "Songti SC", Georgia, serif; font-size: 1.08rem; font-weight: 500; color: #141413; letter-spacing: -0.005em; }
+.sx-inline-hero { font-size: 1.14rem; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.sx-inline-stats { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.75rem; color: #6E6B63; font-variant-numeric: tabular-nums; }
+.sx-inline-stats b { color: #141413; font-weight: 600; }
+.sx-sep { color: #DDD9CE; }
+/* 高定机构级 HTML 台账表 */
+.sx-tbl-wrap { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid #EFECE4; background: #FFFFFF; }
+.sx-tbl-scroll { max-height: 580px; overflow-y: auto; }
+.sx-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums lining-nums; }
+.sx-tbl thead th { position: sticky; top: 0; z-index: 2; background: #FAF9F5; color: #8A877E; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 10px 14px; border-bottom: 1px solid #EAE7DD; text-align: left; white-space: nowrap; }
+.sx-tbl thead th.num, .sx-tbl tbody td.num { text-align: right; }
+.sx-tbl tbody tr { border-bottom: 1px solid #F3F1EA; transition: background 0.12s ease; }
+.sx-tbl tbody tr:last-child { border-bottom: none; }
+.sx-tbl tbody tr:hover { background: #FAF9F5; }
+.sx-tbl tbody td { padding: 11px 14px; color: #141413; vertical-align: middle; }
+.sx-tkr-cell { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.sx-tkr-code { font-family: "JetBrains Mono", Inter, monospace; font-weight: 600; font-size: 0.83rem; color: #141413; }
+.sx-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
+.sx-b-us { background: #EEF2F6; color: #1B365D; }
+.sx-b-hk { background: #F6ECE7; color: #9A4226; }
+.sx-b-cn { background: #F5EFE2; color: #7C581E; }
+.sx-b-cash { background: #F2F0EA; color: #6E6B63; }
+.sx-b-long { background: rgba(27, 54, 93, 0.09); color: #1B365D; }
+.sx-b-short { background: rgba(91, 110, 130, 0.12); color: #475569; }
+.sx-w-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 108px; }
+.sx-w-track { width: 52px; height: 5px; border-radius: 999px; background: #F0EDE4; overflow: hidden; display: inline-block; flex-shrink: 0; }
+.sx-w-fill { height: 100%; border-radius: 999px; }
+.sx-thesis { color: #57554F; font-size: 0.79rem; line-height: 1.45; min-width: 180px; max-width: 360px; white-space: normal; word-break: break-word; }
+/* 侧边栏行情卡、回执单与清仓摘要 */
+.sx-mkt-badge { display: flex; flex-direction: column; gap: 4px; padding: 8px 11px; border-radius: 9px; font-size: 0.75rem; margin: 2px 0 8px 0; border: 1px solid #E2DFD5; background: #F4F2EC; color: #262522; font-variant-numeric: tabular-nums; }
+.sx-mkt-pos { padding-top: 4px; border-top: 1px dashed #DFDCD2; font-size: 0.72rem; color: #57554F; }
+.sx-receipt { background: #F6F5F0; border: 1px solid #E2DFD5; border-radius: 9px; padding: 9px 12px; margin: 6px 0 10px 0; font-size: 0.75rem; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 5px; }
+.sx-receipt-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sx-receipt-k { color: #75726A; }
+.sx-receipt-v { font-weight: 600; color: #141413; }
+/* Tabs 与表单精修 */
+.stTabs [data-baseweb="tab-list"] { gap: 8px; border-bottom: 1px solid #E8E5DC; background: transparent; margin-bottom: 10px; }
+.stTabs [data-baseweb="tab"] { padding: 9px 14px; font-size: 0.88rem; font-weight: 500; color: #75726A; background: transparent; letter-spacing: 0.01em; }
+.stTabs [data-baseweb="tab"]:hover { color: #141413; }
+.stTabs [aria-selected="true"] { color: #141413 !important; font-weight: 600 !important; border-bottom: 2px solid #141413 !important; }
+div[data-testid="stExpander"] { background: #FFFFFF; border: 1px solid #E8E5DC; border-radius: 11px; }
+[data-testid="stSidebar"] div[data-testid="stExpander"] { background: #FAF9F6; border: 1px solid #E0DDD2; }
+.stButton > button[kind="primary"], .stButton > button[data-testid="baseButton-primary"] { background: #141413 !important; border-color: #141413 !important; color: #FFFFFF !important; border-radius: 9px; font-weight: 500; letter-spacing: 0.02em; transition: all 0.15s ease; }
+.stButton > button[kind="primary"]:hover, .stButton > button[data-testid="baseButton-primary"]:hover { background: #2C2B29 !important; border-color: #2C2B29 !important; }
+.stButton > button, .stDownloadButton > button { border-radius: 9px; border-color: #DFDCD2; background: #FFFFFF; color: #141413; font-weight: 500; font-size: 0.82rem; transition: all 0.14s ease; }
+.stButton > button:hover, .stDownloadButton > button:hover { border-color: #141413; background: #FAF9F6; }
+[data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div { border-radius: 8px !important; background: #FFFFFF !important; border-color: #DFDCD2 !important; }
+.sx-footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid #E8E5DC; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; font-size: 0.68rem; letter-spacing: 0.07em; color: #8A877E; text-transform: uppercase; }
 footer { visibility: hidden; }
 .plotly-notifier, .modebar { display: none !important; }
 </style>""",
@@ -151,7 +168,7 @@ footer { visibility: hidden; }
 
 
 # ==========================================
-# 3. 通用安全格式化、控件记忆与多市场代码工具
+# 3. 通用安全格式化、灰度排版与多市场代码工具
 # ==========================================
 def h_esc(val) -> str:
     return html.escape(str(val if val is not None else ""), quote=True)
@@ -316,12 +333,12 @@ def normalize_ticker(raw: str, market_hint: str = "AUTO") -> str:
 def get_market_meta(ticker: str) -> dict:
     t = str(ticker or "").upper().strip()
     if t == "CASH":
-        return {"market": "CASH", "market_cn": "现金", "ccy": "USD", "sym": "$", "tag_cls": "sx-tag-us"}
+        return {"market": "CASH", "market_cn": "现金", "ccy": "USD", "sym": "$", "b_cls": "sx-b-cash"}
     if t.endswith(".HK"):
-        return {"market": "HK", "market_cn": "港股", "ccy": "HKD", "sym": "HK$", "tag_cls": "sx-tag-hk"}
+        return {"market": "HK", "market_cn": "港股", "ccy": "HKD", "sym": "HK$", "b_cls": "sx-b-hk"}
     if t.endswith((".SS", ".SZ", ".BJ")):
-        return {"market": "CN", "market_cn": "A股", "ccy": "CNY", "sym": "¥", "tag_cls": "sx-tag-cn"}
-    return {"market": "US", "market_cn": "美股", "ccy": "USD", "sym": "$", "tag_cls": "sx-tag-us"}
+        return {"market": "CN", "market_cn": "A股", "ccy": "CNY", "sym": "¥", "b_cls": "sx-b-cn"}
+    return {"market": "US", "market_cn": "美股", "ccy": "USD", "sym": "$", "b_cls": "sx-b-us"}
 
 
 def fmt_money(v, digits=0, sym="$"):
@@ -348,6 +365,29 @@ def fmt_signed_money(v, digits=0, sym="$"):
         return f"{sym}{0:,.{digits}f}"
     sign = "+" if x > 0 else "-"
     return f"{sign}{sym}{abs(x):,.{digits}f}"
+
+
+def fmt_money_html(v, digits=0, sym="$", signed=False):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return "—"
+    if pd.isna(x):
+        return "—"
+    if abs(x) < 0.5 * (10 ** (-digits)):
+        x = 0.0
+    sign = ("+" if x > 0 else ("-" if x < 0 else "")) if signed else ("-" if x < 0 else "")
+    num_s = f"{abs(x):,.{digits}f}"
+    if "." in num_s:
+        ip, dp = num_s.split(".", 1)
+        return f'{sign}<span class="sx-sym">{h_esc(sym)}</span>{ip}<span class="sx-dec">.{dp}</span>'
+    return f'{sign}<span class="sx-sym">{h_esc(sym)}</span>{num_s}'
+
+
+def fmt_unit_nav_html(v: float) -> str:
+    s = f"{float(v):.4f}"
+    ip, dp = s.split(".", 1)
+    return f'{ip}<span class="sx-dec">.{dp}</span>'
 
 
 def fmt_shares(v):
@@ -394,36 +434,15 @@ def pill_cls_for_pnl(v):
     return "sx-pill-flat"
 
 
-def style_pnl_col(col):
-    out = []
-    for v in col:
-        try:
-            x = float(v)
-        except (TypeError, ValueError):
-            out.append(f"color: {C_MUTED}")
-            continue
-        if pd.isna(x) or abs(x) < 1e-6:
-            out.append(f"color: {C_MUTED}")
-        elif x > 0:
-            out.append(f"color: {C_POS}; font-weight: 600")
-        else:
-            out.append(f"color: {C_NEG}; font-weight: 600")
-    return out
-
-
-def style_exposure_dir(col):
-    out = []
-    for v in col:
-        s = str(v)
-        if "多" in s or s == "买入":
-            out.append(f"color: {C_EXP_LONG}; font-weight: 600")
-        elif "空" in s or s == "卖出":
-            out.append(f"color: {C_EXP_SHORT}; font-weight: 600")
-        elif "转入" in s or "入金" in s:
-            out.append(f"color: {C_POS}; font-weight: 600")
-        else:
-            out.append(f"color: {C_MUTED}; font-weight: 500")
-    return out
+def make_bar_marker(fill_colors, line_colors):
+    try:
+        return go.bar.Marker(
+            color=fill_colors,
+            line=dict(color=line_colors, width=1.1),
+            cornerradius=4,
+        )
+    except Exception:
+        return dict(color=fill_colors, line=dict(color=line_colors, width=1.1))
 
 
 def calc_hbar_range(series, min_span=8.0, pad_mult=1.38):
@@ -434,11 +453,11 @@ def calc_hbar_range(series, min_span=8.0, pad_mult=1.38):
     hi = float(clean.max())
     span = max(abs(lo), abs(hi), min_span / pad_mult)
     if lo >= 0:
-        left = -max(span * 0.07, min_span * 0.08)
+        left = -max(span * 0.06, min_span * 0.07)
         right = max(hi * pad_mult, min_span)
     elif hi <= 0:
         left = -max(abs(lo) * pad_mult, min_span)
-        right = max(span * 0.07, min_span * 0.08)
+        right = max(span * 0.06, min_span * 0.07)
     else:
         left = min(lo * pad_mult, -span * 0.22)
         right = max(hi * pad_mult, span * 0.22)
@@ -451,15 +470,15 @@ def apply_chart_style(fig, height=430, showlegend=True, orientation="v"):
         height=height,
         font=CHART_FONT,
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="#FDFCF9",
-        margin=dict(l=14, r=22, t=28 if showlegend else 14, b=14),
+        plot_bgcolor="#FFFFFF",
+        margin=dict(l=8, r=18, t=26 if showlegend else 8, b=10),
         showlegend=showlegend,
         legend=dict(
             orientation="h",
             y=1.07,
             x=0,
             bgcolor="rgba(0,0,0,0)",
-            font=dict(size=12, color=C_SUB),
+            font=dict(size=11.5, color=C_SUB),
         ),
         hovermode="closest" if is_hbar else "x unified",
         hoverlabel=dict(
@@ -472,32 +491,46 @@ def apply_chart_style(fig, height=430, showlegend=True, orientation="v"):
     if is_hbar:
         fig.update_xaxes(
             showgrid=True,
-            gridcolor="#EFECE2",
+            gridcolor="#F3F1EA",
             zeroline=False,
-            linecolor=C_BORDER,
-            tickfont=dict(size=11, color=C_MUTED),
+            showline=False,
+            tickfont=dict(size=10.8, color=C_MUTED),
         )
         fig.update_yaxes(
             showgrid=False,
             zeroline=False,
-            linecolor=C_BORDER,
-            tickfont=dict(size=11.5, color=C_INK),
+            showline=False,
+            tickfont=dict(size=11.2, color=C_INK),
         )
     else:
         fig.update_xaxes(
             showgrid=False,
             zeroline=False,
-            linecolor=C_BORDER,
-            tickfont=dict(size=11, color=C_MUTED),
+            showline=True,
+            linecolor="#ECE9E0",
+            tickfont=dict(size=10.8, color=C_MUTED),
         )
         fig.update_yaxes(
             showgrid=True,
-            gridcolor="#EFECE2",
+            gridcolor="#F3F1EA",
             zeroline=False,
-            linecolor=C_BORDER,
-            tickfont=dict(size=11, color=C_MUTED),
+            showline=False,
+            tickfont=dict(size=10.8, color=C_MUTED),
         )
     return fig
+
+
+def badge_for_effect(eff: str) -> str:
+    s = str(eff or "")
+    if "多" in s:
+        cls = "sx-b-long"
+    elif "空" in s:
+        cls = "sx-b-short"
+    elif "转入" in s:
+        cls = "sx-pill-pos"
+    else:
+        cls = "sx-b-cash"
+    return f'<span class="sx-badge {cls}">{h_esc(s)}</span>'
 
 
 flush_toast()
@@ -704,7 +737,7 @@ def get_market_bundle(tickers: list, start_date):
 
     start_str = str(pd.to_datetime(start_date).date())
     close_parts = []
-    with st.spinner("正在同步美股 · 港股 · A股行情与汇率..."):
+    with st.spinner("正在同步多市场行情与汇率..."):
         for grp in (us_list, hk_list, cn_list):
             if grp:
                 c_df = _download_group_history(tuple(grp), start_str)
@@ -924,6 +957,7 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
                 "Currency": "USD",
                 "CurrSym": "$",
                 "Market": "资金",
+                "MarketCode": "CASH",
                 "FX_To_USD": 1.0,
                 "Notional_Local": signed_cf,
                 "Notional_USD": signed_cf,
@@ -960,6 +994,7 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
             "Currency": meta["ccy"],
             "CurrSym": meta["sym"],
             "Market": meta["market_cn"],
+            "MarketCode": meta["market"],
             "FX_To_USD": fx_mult,
             "Notional_Local": signed_sh * p_local,
             "Notional_USD": -signed_usd,
@@ -1226,7 +1261,193 @@ def calculate_period_attribution(df_tx_enriched, daily_snapshots, start_date, en
 
 
 # ==========================================
-# 7. 初始化数据与净值序列
+# 7. 高定原生 HTML 台账渲染器（零空行 / 完整转义）
+# ==========================================
+def render_holdings_html_table(rows_list: list) -> str:
+    if not rows_list:
+        return ""
+    max_abs_w = max((abs(float(r["Pct"])) for r in rows_list), default=1.0)
+    max_abs_w = max(max_abs_w, 1.0)
+    parts = [
+        '<div class="sx-tbl-wrap"><table class="sx-tbl"><thead><tr>',
+        '<th>证券标的</th><th>方向</th><th class="num">持仓数量</th>',
+        '<th class="num">成本 → 现价 (原币)</th><th class="num">市值 (USD)</th>',
+        '<th class="num">净值权重</th><th class="num">未实现盈亏</th>',
+        '</tr></thead><tbody>',
+    ]
+    for r in rows_list:
+        tkr = r["Ticker"]
+        m_code = r["MarketCode"]
+        meta = get_market_meta(tkr)
+        b_mkt = f'<span class="sx-badge {meta["b_cls"]}">{h_esc(m_code)}</span>'
+        tp = r["Type"]
+        if tp == "多头":
+            b_side = '<span class="sx-badge sx-b-long">多头</span>'
+            bar_col = C_EXP_LONG
+        elif tp == "空头":
+            b_side = '<span class="sx-badge sx-b-short">空头</span>'
+            bar_col = C_EXP_SHORT
+        else:
+            b_side = '<span class="sx-badge sx-b-cash">现金</span>'
+            bar_col = C_EXP_CASH
+
+        px_dec = 3 if m_code == "HK" else 2
+        sym = h_esc(r["CurrSym"])
+        if tkr == "CASH":
+            px_html = '<span style="color:#8A877E;">1.00 (USD)</span>'
+            sh_html = "—"
+        else:
+            sh_html = fmt_shares(r["Shares"])
+            cur_s = f'{sym}{r["LocalPx"]:,.{px_dec}f}'
+            if r.get("VWAP") is not None:
+                vw_s = f'{sym}{r["VWAP"]:,.{px_dec}f}'
+                px_html = f'<span style="color:#8A877E;">{vw_s} →</span> <b>{cur_s}</b>'
+            else:
+                px_html = f'<b>{cur_s}</b>'
+
+        mv_html = fmt_money_html(r["Value"], 0, "$", signed=False)
+        w_val = float(r["Pct"])
+        bar_w = min(100.0, abs(w_val) / max_abs_w * 100.0)
+        w_html = (
+            f'<span class="sx-w-cell"><span>{fmt_pct(w_val, 1, signed=True)}</span>'
+            f'<span class="sx-w-track"><span class="sx-w-fill" style="width:{bar_w:.1f}%;background:{bar_col};display:block;"></span></span></span>'
+        )
+
+        pnl_u = r.get("PnL_USD")
+        pnl_p = r.get("PnL_Pct")
+        if pnl_u is None or pd.isna(pnl_u):
+            pnl_html = '<span style="color:#8A877E;">—</span>'
+        else:
+            p_col = color_for_pnl(pnl_u)
+            p_cls = pill_cls_for_pnl(pnl_p)
+            pnl_html = (
+                f'<span style="color:{p_col};font-weight:600;">{fmt_signed_money(pnl_u, 0)}</span>'
+                f' &nbsp;<span class="sx-pill {p_cls}" style="padding:1px 7px;font-size:0.72rem;">{fmt_pct(pnl_p, 1, signed=True)}</span>'
+            )
+
+        parts.append(
+            f'<tr>'
+            f'<td><span class="sx-tkr-cell"><span class="sx-tkr-code">{h_esc(tkr)}</span>{b_mkt}</span></td>'
+            f'<td>{b_side}</td>'
+            f'<td class="num">{sh_html}</td>'
+            f'<td class="num">{px_html}</td>'
+            f'<td class="num" style="font-weight:600;">{mv_html}</td>'
+            f'<td class="num">{w_html}</td>'
+            f'<td class="num">{pnl_html}</td>'
+            f'</tr>'
+        )
+    parts.append('</tbody></table></div>')
+    return "".join(parts)
+
+
+def render_attribution_html_table(df_attr: pd.DataFrame) -> str:
+    if df_attr is None or df_attr.empty:
+        return ""
+    max_abs_c = max(float(df_attr["贡献%"].abs().max()), 0.5)
+    parts = [
+        '<div class="sx-tbl-wrap sx-tbl-scroll"><table class="sx-tbl"><thead><tr>',
+        '<th>证券标的</th><th>期末状态</th><th class="num">区间净盈亏 (USD)</th>',
+        '<th class="num">组合净值贡献</th><th class="num">单票资本回报</th>',
+        '<th class="num">期末持仓</th><th class="num">期末市值 (USD)</th>',
+        '</tr></thead><tbody>',
+    ]
+    for _, r in df_attr.iterrows():
+        tkr = r["代码"]
+        meta = get_market_meta(tkr)
+        b_mkt = f'<span class="sx-badge {meta["b_cls"]}">{h_esc(r["市场码"])}</span>'
+        st_lbl = r["类型"]
+        if st_lbl == "多头":
+            b_st = '<span class="sx-badge sx-b-long">在途多头</span>'
+        elif st_lbl == "空头":
+            b_st = '<span class="sx-badge sx-b-short">在途空头</span>'
+        else:
+            b_st = '<span class="sx-badge sx-b-cash">已平仓</span>'
+
+        pnl_v = float(r["总盈亏"])
+        c_v = float(r["贡献%"])
+        roi_v = float(r["资本收益率%"])
+        p_col = color_for_pnl(pnl_v)
+        bar_w = min(100.0, abs(c_v) / max_abs_c * 100.0)
+        bar_c = C_POS if c_v >= 0 else C_NEG
+
+        qty_v = float(r["当前持仓"])
+        mv_v = float(r["当前市值"])
+        qty_s = "—" if abs(qty_v) < 0.5 else fmt_shares(qty_v)
+        mv_s = "—" if abs(mv_v) < 1.0 else fmt_money_html(mv_v, 0, "$")
+
+        parts.append(
+            f'<tr>'
+            f'<td><span class="sx-tkr-cell"><span class="sx-tkr-code">{h_esc(tkr)}</span>{b_mkt}</span></td>'
+            f'<td>{b_st}</td>'
+            f'<td class="num" style="color:{p_col};font-weight:600;">{fmt_signed_money(pnl_v, 0)}</td>'
+            f'<td class="num"><span class="sx-w-cell"><span style="color:{p_col};">{fmt_pct(c_v, 2, signed=True)}</span>'
+            f'<span class="sx-w-track"><span class="sx-w-fill" style="width:{bar_w:.1f}%;background:{bar_c};display:block;"></span></span></span></td>'
+            f'<td class="num" style="color:{color_for_pnl(roi_v)};">{fmt_pct(roi_v, 1, signed=True)}</td>'
+            f'<td class="num">{qty_s}</td>'
+            f'<td class="num">{mv_s}</td>'
+            f'</tr>'
+        )
+    parts.append('</tbody></table></div>')
+    return "".join(parts)
+
+
+def render_blotter_html_table(display_df: pd.DataFrame) -> str:
+    if display_df is None or display_df.empty:
+        return ""
+    parts = [
+        '<div class="sx-tbl-wrap sx-tbl-scroll"><table class="sx-tbl"><thead><tr>',
+        '<th>日期</th><th>证券标的</th><th>交易动作</th>',
+        '<th class="num">成交数量</th><th class="num">成交价 (原币)</th>',
+        '<th class="num">成交额 (USD)</th><th class="num">交易后持仓</th>',
+        '<th>投资逻辑 / 备注</th>',
+        '</tr></thead><tbody>',
+    ]
+    for _, r in display_df.iterrows():
+        dt_s = r["Date_Norm"].strftime("%Y-%m-%d")
+        tkr = str(r["Ticker"])
+        meta = get_market_meta(tkr)
+        m_code = r.get("MarketCode", meta["market"])
+        b_mkt = f'<span class="sx-badge {meta["b_cls"]}">{h_esc(m_code)}</span>'
+        eff_html = badge_for_effect(r.get("Effect", r["Action"]))
+
+        if tkr == "CASH":
+            sh_s = "—"
+            px_s = "—"
+            post_s = "—"
+        else:
+            sh_s = fmt_shares(r["Shares"])
+            px_dec = 3 if tkr.endswith(".HK") else 2
+            px_s = f'{h_esc(r["CurrSym"])}{float(r["Price"]):,.{px_dec}f}'
+            ps = r.get("PostShares", np.nan)
+            if pd.isna(ps):
+                post_s = "—"
+            elif abs(float(ps)) < 0.5:
+                post_s = '<span class="sx-badge sx-b-cash">已平仓</span>'
+            else:
+                post_s = fmt_shares(ps)
+
+        notional_u = float(r["Notional_USD"])
+        rsn = str(r.get("Reason", "") or "").strip()
+        rsn_html = h_esc(rsn) if rsn else '<span style="color:#B8B4AA;">—</span>'
+
+        parts.append(
+            f'<tr>'
+            f'<td style="color:#6E6B63;white-space:nowrap;font-family:JetBrains Mono,Inter,monospace;font-size:0.78rem;">{dt_s}</td>'
+            f'<td><span class="sx-tkr-cell"><span class="sx-tkr-code">{h_esc(tkr)}</span>{b_mkt}</span></td>'
+            f'<td>{eff_html}</td>'
+            f'<td class="num">{sh_s}</td>'
+            f'<td class="num">{px_s}</td>'
+            f'<td class="num" style="font-weight:600;">{fmt_signed_money(notional_u, 0)}</td>'
+            f'<td class="num">{post_s}</td>'
+            f'<td class="sx-thesis">{rsn_html}</td>'
+            f'</tr>'
+        )
+    parts.append('</tbody></table></div>')
+    return "".join(parts)
+
+
+# ==========================================
+# 8. 初始化数据与净值序列
 # ==========================================
 df_trans = load_data()
 if not df_trans.empty:
@@ -1253,16 +1474,15 @@ else:
 
 
 # ==========================================
-# 8. 侧边栏：商业级多市场交易与风控控制台
+# 9. 侧边栏：极简静奢交易台 (Trading Console)
 # ==========================================
 with st.sidebar:
     st.markdown(
         '<div class="sx-desk-hdr">'
-        '<div class="sx-desk-brand">'
         '<span class="sx-monogram">SX</span>'
-        '<div><div class="sx-desk-eyebrow">SONGXI TRADING CONSOLE</div>'
-        '<div class="sx-desk-title">松熙 · 交易工作台</div></div>'
-        '</div></div>',
+        '<div><div class="sx-desk-eyebrow">SONGXI TRADING DESK</div>'
+        '<div class="sx-desk-title">松熙 · 交易台</div></div>'
+        '</div>',
         unsafe_allow_html=True,
     )
 
@@ -1286,7 +1506,6 @@ with st.sidebar:
     short_mv_desk = 0.0
     if current_holdings:
         latest_local_px_map = latest_snap.get("pos_local_px", {}) if not df_nav_full.empty and daily_snapshots else {}
-        snap_rows = []
         for tkr, sh in current_holdings.items():
             mv_u = float(current_pos_usd.get(tkr, 0.0))
             if abs(sh) < 0.5 and abs(mv_u) < 100.0:
@@ -1307,16 +1526,7 @@ with st.sidebar:
                 "LastLocalPx": float(latest_local_px_map.get(tkr, 0.0)),
                 "Meta": m_info,
             })
-            snap_rows.append({
-                "代码": tkr,
-                "方向": "多头" if sh > 0 else "空头",
-                "市场": m_info["market"],
-                "数量": float(sh),
-                "权重": float(w),
-            })
         open_book.sort(key=lambda x: abs(x["Weight"]), reverse=True)
-    else:
-        snap_rows = []
 
     if current_nav > 0 or open_book:
         desk_cash_pct = (current_cash_balance / current_nav * 100.0) if abs(current_nav) > 1e-6 else 0.0
@@ -1325,50 +1535,31 @@ with st.sidebar:
         cash_tag_lbl = "融资负债" if current_cash_balance < -0.5 else "可用现金"
         st.markdown(
             f'<div class="sx-desk-acct">'
-            f'<div class="sx-desk-acct-item"><div class="sx-desk-acct-k">组合净资产</div>'
-            f'<div class="sx-desk-acct-v">{fmt_money(current_nav)}</div></div>'
-            f'<div class="sx-desk-acct-item"><div class="sx-desk-acct-k">{cash_tag_lbl} ({desk_cash_pct:+.1f}%)</div>'
-            f'<div class="sx-desk-acct-v">{fmt_money(current_cash_balance)}</div></div>'
-            f'<div class="sx-desk-acct-item"><div class="sx-desk-acct-k">在途仓位</div>'
-            f'<div class="sx-desk-acct-v">{n_open_long} 多 · {n_open_short} 空</div></div>'
-            f'<div class="sx-desk-acct-item"><div class="sx-desk-acct-k">净 / 毛敞口</div>'
-            f'<div class="sx-desk-acct-v">{desk_net_pct:+.0f}% / {desk_gross_pct:.0f}%</div></div>'
+            f'<div><div class="sx-desk-acct-k">净资产</div><div class="sx-desk-acct-v">{fmt_money(current_nav)}</div></div>'
+            f'<div><div class="sx-desk-acct-k">{cash_tag_lbl} ({desk_cash_pct:+.1f}%)</div><div class="sx-desk-acct-v">{fmt_money(current_cash_balance)}</div></div>'
+            f'<div><div class="sx-desk-acct-k">在途头寸</div><div class="sx-desk-acct-v">{n_open_long} 多 · {n_open_short} 空</div></div>'
+            f'<div><div class="sx-desk-acct-k">净 / 毛敞口</div><div class="sx-desk-acct-v">{desk_net_pct:+.0f}% / {desk_gross_pct:.0f}%</div></div>'
             f'</div>',
             unsafe_allow_html=True,
         )
 
-    if st.button("↻ 同步最新行情与云端流水", use_container_width=True):
+    if st.button("↻ 同步行情与云端账本", use_container_width=True):
         load_data.clear()
         _download_group_history.clear()
         get_spot_fx_per_usd.clear()
         get_anytime_price.clear()
         st.session_state.pop("_last_price_data", None)
-        queue_toast("已刷新实时行情与云端流水")
+        queue_toast("已同步最新行情与云端流水")
         st.rerun()
-
-    if snap_rows:
-        snap_df = pd.DataFrame(snap_rows)
-        snap_df = snap_df.assign(_a=snap_df["权重"].abs()).sort_values("_a", ascending=False).drop(columns="_a")
-        styled_snap = snap_df.style.apply(style_exposure_dir, subset=["方向"]).format({
-            "数量": fmt_shares,
-            "权重": lambda v: fmt_pct(v, 1, signed=True),
-        })
-        with st.expander(f"当前在途持仓速览 ({len(snap_df)} 只)", expanded=False):
-            st.dataframe(
-                styled_snap,
-                hide_index=True,
-                use_container_width=True,
-                height=min(250, 38 + len(snap_df) * 33),
-            )
 
     configured_pin = _get_configured_pin()
     desk_unlocked = True
     if configured_pin and not st.session_state.get("_desk_pin_ok", False):
         desk_unlocked = False
         with st.container(border=True):
-            st.markdown("**交易工作台已加锁**")
-            pin_in = st.text_input("输入管理口令解锁录入", type="password", key="_pin_entry")
-            if st.button("解锁工作台", use_container_width=True):
+            st.markdown("**工作台已锁定**")
+            pin_in = st.text_input("输入管理口令解锁", type="password", key="_pin_entry")
+            if st.button("解锁", use_container_width=True):
                 if pin_in == configured_pin:
                     st.session_state["_desk_pin_ok"] = True
                     st.rerun()
@@ -1376,12 +1567,8 @@ with st.sidebar:
                     st.error("口令不正确")
 
     if desk_unlocked:
-        st.markdown(
-            '<div style="font-size:0.70rem;font-weight:700;letter-spacing:0.07em;color:#6B6860;margin:8px 0 5px 0;text-transform:uppercase;">执行模式 (Execution Mode)</div>',
-            unsafe_allow_html=True,
-        )
         desk_mode = ui_segmented(
-            "交易台模式",
+            "交易模式",
             ["常规下单", "一键清仓 (平多/平空)"],
             default="常规下单",
             key="_sx_desk_mode",
@@ -1390,7 +1577,7 @@ with st.sidebar:
         if desk_mode == "一键清仓 (平多/平空)":
             with st.container(border=True):
                 if not open_book:
-                    st.info("当前暂无在途多头或空头持仓。")
+                    st.info("当前暂无在途持仓。")
                 else:
                     close_date = st.date_input("清仓日期", date.today(), key="_close_date_in")
                     valid_close_tkrs = [p["Ticker"] for p in open_book]
@@ -1403,7 +1590,6 @@ with st.sidebar:
                             x for x in st.session_state["_close_sel_tkrs"] if x in valid_close_tkrs
                         ]
 
-                    st.caption("快捷批量选择（亦可下方单独点选 1 只或多只）：")
                     qb1, qb2, qb3, qb4 = st.columns(4)
                     if qb1.button("全选", use_container_width=True, key="_qb_all"):
                         st.session_state["_close_sel_tkrs"] = list(valid_close_tkrs)
@@ -1421,10 +1607,10 @@ with st.sidebar:
                         return f"{tkr_opt} · {act_tag} ({fmt_shares(abs(sh_v))}股 | {item['Weight']:+.1f}%)"
 
                     sel_close_tkrs = st.multiselect(
-                        "选择待清仓标的",
+                        "待清仓标的",
                         options=valid_close_tkrs,
                         format_func=_fmt_close_opt,
-                        placeholder="点击选择一只或多只持仓股票...",
+                        placeholder="选择单只或多只持仓...",
                         key="_close_sel_tkrs",
                     )
 
@@ -1442,14 +1628,14 @@ with st.sidebar:
                             exact_sh_lookup[tkr_c] = close_sh
                             init_rows.append({
                                 "代码": tkr_c,
-                                "操作": "平多 SELL" if sh_held > 0 else "平空 BUY",
+                                "操作": "平多" if sh_held > 0 else "平空",
                                 "清仓股数": round(close_sh, 2),
                                 "成交价": float(round(ref_p, 3 if m_c["market"] == "HK" else 2)),
                                 "币种": m_c["ccy"],
                             })
 
                         ed_key = "_close_ed_" + "_".join(sorted(sel_close_tkrs))
-                        st.caption("双击表内「成交价」可按实际成交修改（股数已按账面精确持仓锁定）：")
+                        st.caption("双击「成交价」可按实际成交修改：")
                         edited_close_df = st.data_editor(
                             pd.DataFrame(init_rows),
                             hide_index=True,
@@ -1458,9 +1644,9 @@ with st.sidebar:
                             column_config={
                                 "代码": st.column_config.TextColumn("代码", width="small"),
                                 "操作": st.column_config.TextColumn("方向", width="small"),
-                                "清仓股数": st.column_config.NumberColumn("清仓股数", format="%+.2f"),
+                                "清仓股数": st.column_config.NumberColumn("股数", format="%+.2f"),
                                 "成交价": st.column_config.NumberColumn(
-                                    "成交价(原币)",
+                                    "成交价",
                                     min_value=0.0,
                                     step=0.001 if has_hk_sel else 0.01,
                                     format="%.3f" if has_hk_sel else "%.2f",
@@ -1478,7 +1664,7 @@ with st.sidebar:
                         close_note = st.text_input(
                             "清仓备注 (可选)",
                             value="",
-                            placeholder="如：止盈平多 / 止损平空 / 组合换仓...",
+                            placeholder="如：止盈 / 止损 / 调仓换股...",
                             key="_close_reason_in",
                         )
 
@@ -1493,8 +1679,7 @@ with st.sidebar:
                             fx_per_u = float(spot_fx.get(ccy_c, 1.0))
                             fx_m_c = 1.0 / fx_per_u if fx_per_u > 0 else 1.0
                             px_usd_c = px_c * fx_m_c
-                            cash_chg = sh_held_exact * px_usd_c
-                            net_cash_delta += cash_chg
+                            net_cash_delta += sh_held_exact * px_usd_c
 
                             vw_info = vwap_live_map.get(t_c)
                             if vw_info and px_c > 0:
@@ -1519,34 +1704,34 @@ with st.sidebar:
                         new_cash_after = current_cash_balance + net_cash_delta
                         new_cash_w = (new_cash_after / current_nav * 100.0) if abs(current_nav) > 1e-6 else 0.0
                         pnl_row_html = (
-                            f'<div class="sx-close-row"><span style="color:#6B6860;">预计兑现盈亏 (vs 均价)</span>'
-                            f'<span style="font-weight:600;color:{color_for_pnl(est_realized_pnl_usd)};">{fmt_signed_money(est_realized_pnl_usd)}</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">预计兑现盈亏</span>'
+                            f'<span class="sx-receipt-v" style="color:{color_for_pnl(est_realized_pnl_usd)};">{fmt_signed_money(est_realized_pnl_usd)}</span></div>'
                             if has_vwap_ref
                             else ""
                         )
                         st.markdown(
-                            f'<div class="sx-close-box">'
-                            f'<div class="sx-close-row"><span style="color:#6B6860;">预计净现金变动</span>'
-                            f'<span style="font-weight:600;color:#151513;">{fmt_signed_money(net_cash_delta)}</span></div>'
-                            f'<div class="sx-close-row"><span style="color:#6B6860;">清仓后美元现金</span>'
-                            f'<span style="font-weight:600;color:#151513;">{fmt_money(new_cash_after)} ({new_cash_w:+.1f}%)</span></div>'
+                            f'<div class="sx-receipt">'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">净现金变动</span>'
+                            f'<span class="sx-receipt-v">{fmt_signed_money(net_cash_delta)}</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">清仓后现金</span>'
+                            f'<span class="sx-receipt-v">{fmt_money(new_cash_after)} ({new_cash_w:+.1f}%)</span></div>'
                             f'{pnl_row_html}</div>',
                             unsafe_allow_html=True,
                         )
 
-                        if st.button(f"确认一键清仓 ({len(sel_close_tkrs)} 只标的)", use_container_width=True, type="primary"):
+                        if st.button(f"确认一键清仓 ({len(sel_close_tkrs)} 只)", use_container_width=True, type="primary"):
                             if invalid_px_tkrs:
-                                st.error("请为以下标的填写大于 0 的成交价：" + "、".join(invalid_px_tkrs))
+                                st.error("请填写大于 0 的成交价：" + "、".join(invalid_px_tkrs))
                             else:
                                 if save_transactions_batch(batch_payload):
                                     st.session_state["_reset_close_sel"] = True
-                                    queue_toast(f"已完成 {len(batch_payload)} 只标的清仓写入")
+                                    queue_toast(f"已完成 {len(batch_payload)} 只标的清仓")
                                     st.rerun()
 
         else:
             with st.container(border=True):
                 tx_action_label = st.selectbox(
-                    "指令类型",
+                    "交易指令",
                     [
                         "BUY · 买入 / 平空",
                         "SELL · 卖出 / 做空",
@@ -1575,10 +1760,10 @@ with st.sidebar:
 
                 c_d, c_t = st.columns([1.05, 1.15])
                 with c_d:
-                    tx_date = st.date_input("交易日期", date.today())
+                    tx_date = st.date_input("日期", date.today())
                 with c_t:
                     raw_ticker = st.text_input(
-                        "证券代码",
+                        "代码",
                         value="",
                         placeholder="NVDA / 0700 / 300308",
                         disabled=is_cash_op,
@@ -1592,11 +1777,10 @@ with st.sidebar:
                 fx_to_usd_now = 1.0 / fx_per_usd if fx_per_usd > 0 else 1.0
 
                 fetched_px = 0.0
-                px_src = ""
                 if tx_ticker and tx_ticker != "CASH":
                     fetched_px, px_src = get_anytime_price(tx_ticker)
                     fx_txt = "" if ccy == "USD" else f" · 汇率 {fx_per_usd:.2f}"
-                    px_txt = f"{sym}{fetched_px:,.2f} ({h_esc(px_src)})" if fetched_px > 0 else "未取到自动行情，可直接手填"
+                    px_txt = f"{sym}{fetched_px:,.2f} ({h_esc(px_src)})" if fetched_px > 0 else "请手动输入成交价"
                     held_now = float(current_holdings.get(tx_ticker, 0.0))
                     held_mv_u = float(current_pos_usd.get(tx_ticker, 0.0))
                     if abs(held_now) >= 0.5:
@@ -1605,18 +1789,16 @@ with st.sidebar:
                         vw_cur = vwap_live_map.get(tx_ticker)
                         vw_str = f" · 均价 {sym}{vw_cur['vwap_local']:,.2f}" if vw_cur else ""
                         pos_ctx_html = (
-                            f'<div class="sx-mkt-pos">当前在途: <b>{held_dir} {fmt_shares(held_now)} 股</b>'
+                            f'<div class="sx-mkt-pos">在途: <b>{held_dir} {fmt_shares(held_now)} 股</b>'
                             f' ({held_w:+.1f}%){vw_str}</div>'
                         )
                     else:
-                        pos_ctx_html = '<div class="sx-mkt-pos">当前无在途持仓 · 新建标的</div>'
+                        pos_ctx_html = '<div class="sx-mkt-pos">当前无在途持仓</div>'
 
                     st.markdown(
                         f'<div class="sx-mkt-badge">'
-                        f'<div class="sx-mkt-top">'
-                        f'<span><span class="sx-tag {meta["tag_cls"]}">{meta["market"]}</span> &nbsp;<b>{h_esc(tx_ticker)}</b> · {ccy}{fx_txt}</span>'
-                        f'</div>'
-                        f'<div style="color:#52504A;font-size:0.73rem;">参考价: {px_txt}</div>'
+                        f'<div><span class="sx-badge {meta["b_cls"]}">{meta["market"]}</span> &nbsp;<b>{h_esc(tx_ticker)}</b> · {ccy}{fx_txt}</div>'
+                        f'<div style="color:#57554F;font-size:0.72rem;">参考价: {px_txt}</div>'
                         f'{pos_ctx_html}</div>',
                         unsafe_allow_html=True,
                     )
@@ -1630,73 +1812,64 @@ with st.sidebar:
 
                 if is_cash_op:
                     tx_price = 1.0
-                    cash_amt = st.number_input("资金金额 (USD $)", min_value=0.0, value=100000.0, step=10000.0)
+                    cash_amt = st.number_input("金额 (USD $)", min_value=0.0, value=100000.0, step=10000.0)
                     final_shares = -abs(cash_amt) if tx_action_code == "WITHDRAW" else abs(cash_amt)
                 else:
                     tx_price = st.number_input(
-                        f"成交价格 ({ccy} {sym})",
+                        f"成交价 ({ccy} {sym})",
                         min_value=0.0,
                         step=0.1,
                         format="%.3f" if mkt_hint == "HK" or meta["market"] == "HK" else "%.2f",
                         key="order_tx_price",
-                        help="使用标的原生交易币种录入（美股 USD / 港股 HKD / A股 CNY），系统自动按汇率折算美元净值与现金",
                     )
                     input_mode = ui_segmented(
-                        "下单方式",
+                        "数量模式",
                         ["按股数", "按净值权重 %"],
                         default="按股数",
                         key="_sx_qty_mode",
                     )
                     if input_mode == "按股数":
-                        default_lot = 100.0
                         tx_shares_in = st.number_input(
                             "成交股数",
                             min_value=0.0,
-                            value=default_lot,
+                            value=100.0,
                             step=100.0 if meta["market"] in ("HK", "CN") else 10.0,
                         )
                         est_usd = tx_shares_in * tx_price * fx_to_usd_now
                         est_w = (est_usd / current_nav * 100.0) if current_nav > 0 else 0.0
                         if tx_price > 0 and tx_shares_in > 0:
-                            st.caption(f"折合美元约 {fmt_money(est_usd)} · 占当前净值 {est_w:.2f}%")
+                            st.caption(f"约 {fmt_money(est_usd)} · 占净值 {est_w:.2f}%")
                     else:
-                        tx_pct = st.number_input("目标调仓净值权重 (%)", min_value=0.0, max_value=200.0, value=5.0, step=0.5)
+                        tx_pct = st.number_input("目标调仓权重 (%)", min_value=0.0, max_value=200.0, value=5.0, step=0.5)
                         round_lot = False
                         if meta["market"] in ("HK", "CN"):
                             round_lot = st.checkbox("按 100 股整手取整", value=False)
                         if tx_price > 0 and current_nav > 0:
                             target_usd = current_nav * (tx_pct / 100.0)
-                            target_local = target_usd * fx_per_usd
-                            raw_sh = target_local / tx_price
+                            raw_sh = (target_usd * fx_per_usd) / tx_price
                             tx_shares_in = float(round(raw_sh / 100.0) * 100.0) if round_lot else float(round(raw_sh, 2))
                             if round_lot and tx_shares_in == 0 and raw_sh > 0:
                                 tx_shares_in = 100.0
                             actual_usd = tx_shares_in * tx_price * fx_to_usd_now
-                            st.caption(
-                                f"折算数量: {fmt_shares(tx_shares_in)} 股 · 约 {sym}{tx_shares_in * tx_price:,.0f} ({fmt_money(actual_usd)})"
-                            )
+                            st.caption(f"折算 {fmt_shares(tx_shares_in)} 股 · 约 {fmt_money(actual_usd)}")
                         else:
                             tx_shares_in = 0.0
-                            if current_nav <= 0:
-                                st.caption("请先录入初始本金 (DEPOSIT) 后再使用权重下单")
-                            elif tx_price <= 0:
-                                st.caption("请输入大于 0 的成交价格以计算股数")
 
                     final_shares = -abs(tx_shares_in) if tx_action_code == "SELL" else abs(tx_shares_in)
 
                 tx_reason = st.text_area(
-                    "交易逻辑 / 备注",
-                    height=64,
-                    placeholder="核心催化剂、估值位置、预期差或风控止损依据...",
+                    "投资逻辑 / 备注",
+                    height=60,
+                    placeholder="核心催化剂、估值或风控依据...",
                 )
 
-                if st.button("生成交易预检", use_container_width=True, type="primary"):
+                if st.button("预览指令", use_container_width=True, type="primary"):
                     if not is_cash_op and not tx_ticker:
-                        st.error("请输入有效的证券代码（如 NVDA、0700、300308）")
+                        st.error("请输入有效的证券代码")
                     elif abs(final_shares) <= 0:
-                        st.error("交易数量或金额必须大于 0")
+                        st.error("数量或金额须大于 0")
                     elif not is_cash_op and tx_price <= 0:
-                        st.error("请输入大于 0 的成交价格")
+                        st.error("成交价须大于 0")
                     else:
                         st.session_state["show_preview"] = True
                         st.session_state["temp_trade"] = {
@@ -1710,99 +1883,109 @@ with st.sidebar:
                             "_fx_to_usd": fx_to_usd_now,
                         }
 
+            # 极简无滚动条的商业级交易预检回执卡
             if st.session_state.get("show_preview") and st.session_state.get("temp_trade"):
                 t = st.session_state["temp_trade"]
                 t_meta = t["_meta"]
                 t_fx = t["_fx_to_usd"]
                 with st.container(border=True):
-                    st.markdown("**交易指令预检 (Pre-Trade Check)**")
                     if t["Ticker"] == "CASH":
                         op_txt = "资金转入" if t["Action"] == "DEPOSIT" else "资金转出"
-                        st.caption(f"{t['Date']}  ·  USD 现金账户  ·  {op_txt}")
                         old_cash = current_cash_balance
                         new_cash = old_cash + t["Shares"]
                         new_nav = current_nav + t["Shares"]
-                        old_w = (old_cash / current_nav * 100.0) if current_nav > 0 else 0.0
-                        new_w = (new_cash / new_nav * 100.0) if new_nav > 0 else 0.0
-                        preview_df = pd.DataFrame({
-                            "指标": ["美元现金", "组合净资产", "现金占比"],
-                            "交易前": [fmt_money(old_cash), fmt_money(current_nav), f"{old_w:.1f}%"],
-                            "交易后": [fmt_money(new_cash), fmt_money(new_nav), f"{new_w:.1f}%"],
-                        })
+                        receipt_html = (
+                            f'<div style="font-size:0.78rem;font-weight:600;margin-bottom:4px;">指令确认 · {op_txt}</div>'
+                            f'<div class="sx-receipt">'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">变动金额</span><span class="sx-receipt-v">{fmt_signed_money(t["Shares"])}</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">现金余额</span><span class="sx-receipt-v">{fmt_money(old_cash)} → {fmt_money(new_cash)}</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">组合净资产</span><span class="sx-receipt-v">{fmt_money(current_nav)} → {fmt_money(new_nav)}</span></div>'
+                            f'</div>'
+                        )
                     else:
                         old_sh = float(current_holdings.get(t["Ticker"], 0.0))
                         new_sh = old_sh + t["Shares"]
                         eff_preview = _classify_trade_effect(old_sh, new_sh)
-                        st.caption(f"{t['Date']}  ·  {t['Ticker']} ({t_meta['market_cn']})  ·  {eff_preview}")
                         trade_usd = t["Shares"] * t["Price"] * t_fx
                         old_mv_usd = float(current_pos_usd.get(t["Ticker"], old_sh * t["Price"] * t_fx))
-                        new_mv_usd = new_sh * t["Price"] * t_fx
+                        new_mv_usd = 0.0 if abs(new_sh) < 0.5 else (new_sh * t["Price"] * t_fx)
                         new_cash = current_cash_balance - trade_usd
-                        denom = current_nav if abs(current_nav) > 1e-6 else abs(new_mv_usd)
-                        old_w = (old_mv_usd / denom * 100.0) if denom > 0 else 0.0
-                        new_w = (new_mv_usd / denom * 100.0) if denom > 0 else 0.0
-                        preview_df = pd.DataFrame({
-                            "指标": ["持仓股数", f"原币市值 ({t_meta['ccy']})", "折合美元", "占净值权重", "交易后现金"],
-                            "交易前": [
-                                fmt_shares(old_sh),
-                                fmt_money(old_sh * t["Price"], 0, t_meta["sym"]),
-                                fmt_money(old_mv_usd),
-                                f"{old_w:+.1f}%",
-                                fmt_money(current_cash_balance),
-                            ],
-                            "交易后": [
-                                fmt_shares(0.0 if abs(new_sh) < 0.5 else new_sh),
-                                fmt_money(new_sh * t["Price"], 0, t_meta["sym"]),
-                                fmt_money(0.0 if abs(new_sh) < 0.5 else new_mv_usd),
-                                f"{(0.0 if abs(new_sh) < 0.5 else new_w):+.1f}%",
-                                fmt_money(new_cash),
-                            ],
-                        })
-
-                    st.dataframe(preview_df, hide_index=True, use_container_width=True)
+                        denom = current_nav if abs(current_nav) > 1e-6 else max(abs(new_mv_usd), 1.0)
+                        old_w = old_mv_usd / denom * 100.0
+                        new_w = 0.0 if abs(new_sh) < 0.5 else (new_mv_usd / denom * 100.0)
+                        new_sh_lbl = "已平仓" if abs(new_sh) < 0.5 else fmt_shares(new_sh)
+                        px_d = 3 if t_meta["market"] == "HK" else 2
+                        receipt_html = (
+                            f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
+                            f'<span style="font-size:0.80rem;font-weight:600;">{h_esc(t["Ticker"])} · {t["Date"]}</span>'
+                            f'{badge_for_effect(eff_preview)}</div>'
+                            f'<div class="sx-receipt">'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">成交明细</span>'
+                            f'<span class="sx-receipt-v">{fmt_shares(t["Shares"])}股 @ {h_esc(t_meta["sym"])}{t["Price"]:,.{px_d}f}</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">折合美元</span>'
+                            f'<span class="sx-receipt-v">{fmt_money(abs(trade_usd))}</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">持仓股数</span>'
+                            f'<span class="sx-receipt-v">{fmt_shares(old_sh)} → {new_sh_lbl}</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">净值权重</span>'
+                            f'<span class="sx-receipt-v">{old_w:+.1f}% → {new_w:+.1f}%</span></div>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">交易后现金</span>'
+                            f'<span class="sx-receipt-v">{fmt_money(new_cash)}</span></div>'
+                            f'</div>'
+                        )
+                    st.markdown(receipt_html, unsafe_allow_html=True)
                     b1, b2 = st.columns(2)
                     if b1.button("确认提交", use_container_width=True, type="primary"):
                         row_to_save = {k: t[k] for k in ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]}
                         if save_transaction(row_to_save):
                             st.session_state["show_preview"] = False
                             st.session_state.pop("temp_trade", None)
-                            queue_toast(f"交易已写入：{t['Ticker']} ({t['Action']})")
+                            queue_toast(f"已写入：{t['Ticker']}")
                             st.rerun()
                     if b2.button("取消", use_container_width=True):
                         st.session_state["show_preview"] = False
                         st.session_state.pop("temp_trade", None)
                         st.rerun()
 
-    st.divider()
-    with st.expander("数据备份与账本维护", expanded=False):
+    if open_book:
+        with st.expander(f"在途持仓速览 ({len(open_book)})", expanded=False):
+            mini_lines = ['<div style="display:flex;flex-direction:column;gap:6px;font-size:0.75rem;font-variant-numeric:tabular-nums;">']
+            for p_it in open_book:
+                s_b = '<span class="sx-badge sx-b-long">多</span>' if p_it["Shares"] > 0 else '<span class="sx-badge sx-b-short">空</span>'
+                mini_lines.append(
+                    f'<div style="display:flex;justify-content:space-between;align-items:center;">'
+                    f'<span>{s_b} &nbsp;<b>{h_esc(p_it["Ticker"])}</b></span>'
+                    f'<span style="color:#57554F;">{fmt_shares(p_it["Shares"])}股 · <b>{p_it["Weight"]:+.1f}%</b></span></div>'
+                )
+            mini_lines.append('</div>')
+            st.markdown("".join(mini_lines), unsafe_allow_html=True)
+
+    with st.expander("账本备份与维护", expanded=False):
         if not df_trans.empty:
             csv_bytes = df_trans.assign(Date=df_trans["Date"].dt.strftime("%Y-%m-%d")).to_csv(index=False).encode("utf-8-sig")
             st.download_button(
-                "导出全部云端流水 (CSV)",
+                "导出全量云端流水 (CSV)",
                 data=csv_bytes,
                 file_name=f"songxi_portfolio_backup_{date.today().strftime('%Y%m%d')}.csv",
                 mime="text/csv",
                 use_container_width=True,
             )
-
             if desk_unlocked:
                 if st.session_state.pop("_reset_undo_chk", False):
                     st.session_state["_confirm_undo_last"] = False
                 last_r = df_trans.iloc[-1]
                 st.caption(
-                    f"最近一笔: {last_r['Date'].strftime('%Y-%m-%d')} · {last_r['Ticker']} · {last_r['Action']} · {fmt_shares(last_r['Shares'])}"
+                    f"最近: {last_r['Date'].strftime('%Y-%m-%d')} · {last_r['Ticker']} · {last_r['Action']} · {fmt_shares(last_r['Shares'])}"
                 )
-                undo_ok = st.checkbox("确认撤销最近一笔流水", key="_confirm_undo_last")
+                undo_ok = st.checkbox("确认撤销最近一笔", key="_confirm_undo_last")
                 if st.button("撤销最近一笔", disabled=not undo_ok, use_container_width=True):
                     if delete_last_transaction():
                         st.session_state["_reset_undo_chk"] = True
-                        queue_toast("已撤销最近一笔流水记录")
+                        queue_toast("已撤销最近一笔流水")
                         st.rerun()
 
         st.markdown("---")
-        st.caption("危险操作需双重校验（输入 CLEAR SONGXI）以防误触。")
-        confirm_wipe_chk = st.checkbox("我已知晓清空云端流水不可恢复", key="_wipe_chk")
-        confirm_wipe_txt = st.text_input("输入确认码 CLEAR SONGXI", value="", key="_wipe_txt")
+        confirm_wipe_chk = st.checkbox("已知晓清空操作不可恢复", key="_wipe_chk")
+        confirm_wipe_txt = st.text_input("输入 CLEAR SONGXI 确认", value="", key="_wipe_txt")
         can_wipe = desk_unlocked and confirm_wipe_chk and (confirm_wipe_txt.strip() == "CLEAR SONGXI")
         if st.button("永久清空所有数据", disabled=not can_wipe, use_container_width=True):
             if clear_all_data():
@@ -1811,16 +1994,16 @@ with st.sidebar:
 
 
 # ==========================================
-# 9. 主界面渲染 — 空库引导与商业级刊头总览矩阵
+# 10. 主界面刊头 — 静奢极简 5 列核心总览
 # ==========================================
 if df_trans.empty or df_nav_full.empty:
     st.markdown(
         '<div class="sx-masthead" style="padding-bottom:24px;">'
-        '<div class="sx-eyebrow-row"><span class="sx-brand-left"><span class="sx-live-dot"></span>SONGXI CAPITAL · PORTFOLIO MANAGEMENT SYSTEM</span>'
-        '<span class="sx-fx-strip">USD BASE · US / HK / CN</span></div>'
-        '<div style="padding:20px 0 6px 0;">'
+        '<div class="sx-eyebrow-row"><span>SONGXI CAPITAL · GLOBAL TMT PORTFOLIO</span>'
+        '<span class="sx-fx-meta">USD BASE · US / HK / CN</span></div>'
+        '<div style="padding:18px 0 6px 0;">'
         '<h1 class="sx-title">松熙 TMT 模拟仓</h1>'
-        '<p class="sx-subtitle">支持美股、港股与 A 股多空仓位统一美元净值核算（基金份额法 TWR）。请先在左侧工作台选择「DEPOSIT · 资金转入」录入初始本金。</p>'
+        '<p class="sx-subtitle">支持美股、港股与 A 股多空仓位统一美元净值核算。请先在左侧交易台录入初始本金 (DEPOSIT)。</p>'
         '</div></div>',
         unsafe_allow_html=True,
     )
@@ -1881,31 +2064,30 @@ bday_unit = bday_nav_df["Unit NAV"] if len(bday_nav_df) >= 2 else df_nav_full["U
 full_peak = bday_unit.cummax()
 full_dd = (bday_unit / full_peak.replace(0, np.nan) - 1.0) * 100.0
 max_dd_full = float(full_dd.min()) if full_dd.notna().any() else 0.0
-curr_dd_now = float(full_dd.iloc[-1]) if full_dd.notna().any() else 0.0
 
 daily_rets = bday_unit.pct_change().dropna()
 if len(daily_rets) >= 5 and float(daily_rets.std()) > 1e-9:
-    ann_vol = float(daily_rets.std() * np.sqrt(252) * 100.0)
     sharpe_est = float((daily_rets.mean() / daily_rets.std()) * np.sqrt(252))
-    sharpe_str = f"Sharpe {sharpe_est:.2f} · 年化波动 {ann_vol:.1f}%"
+    risk_sub_str = f"最大回撤 {max_dd_full:.1f}% · Sharpe {sharpe_est:.2f}"
 else:
-    sharpe_str = f"当前回撤 {curr_dd_now:.1f}%"
+    risk_sub_str = f"历史最大回撤 {max_dd_full:.1f}%"
 
 si_cls = pill_cls_for_pnl(since_incept_twr)
 si_txt = f"成立以来 {since_incept_twr * 100:+.2f}%"
-d1_txt = f"最新日 {ret_1d * 100:+.2f}%" if ret_1d is not None else "首日建账"
-d1_cls = pill_cls_for_pnl(ret_1d) if ret_1d is not None else "sx-pill-flat"
+d1_html = (
+    f'<span style="font-size:0.76rem;color:{color_for_pnl(ret_1d)};font-weight:600;">日 {ret_1d * 100:+.2f}%</span>'
+    if ret_1d is not None
+    else ""
+)
 
 c_pnl_col = color_for_pnl(cum_pnl_usd)
 c_xs_col = color_for_pnl(spy_excess) if spy_excess is not None else C_FLAT
-xs_val_txt = f"{spy_excess * 100:+.1f}pp" if spy_excess is not None else "—"
+xs_val_html = f'{spy_excess * 100:+.1f}<span class="sx-unit">pp</span>' if spy_excess is not None else "—"
 xs_sub_txt = f"同期 SPY {spy_total_ret * 100:+.1f}%" if spy_total_ret is not None else "基准同步中"
 
-r1w_txt = f"{ret_1w * 100:+.1f}%" if ret_1w is not None else "—"
-r1m_txt = f"{ret_1m * 100:+.1f}%" if ret_1m is not None else "—"
-r1w_col = color_for_pnl(ret_1w)
-r1m_col = color_for_pnl(ret_1m)
-cash_lbl = "净融资余额" if cash_now < -0.5 else "美元现金储备"
+r1w_s = f"{ret_1w * 100:+.1f}%" if ret_1w is not None else "—"
+r1m_s = f"{ret_1m * 100:+.1f}%" if ret_1m is not None else "—"
+cash_lbl = "融资负债" if cash_now < -0.5 else "现金储备"
 
 tot_bar = max(long_mv_now + short_mv_now + max(cash_now, 0.0), 1.0)
 w_long_bar = long_mv_now / tot_bar * 100.0
@@ -1915,70 +2097,53 @@ w_cash_bar = max(cash_now, 0.0) / tot_bar * 100.0
 masthead_html = (
     f'<div class="sx-masthead">'
     f'<div class="sx-eyebrow-row">'
-    f'<span class="sx-brand-left"><span class="sx-live-dot"></span>SONGXI CAPITAL &nbsp;·&nbsp; GLOBAL TMT LONG / SHORT PORTFOLIO</span>'
-    f'<span class="sx-fx-strip">估值日 {date_str} &nbsp;·&nbsp; 在途 {n_open_long}多/{n_open_short}空 &nbsp;·&nbsp; USD/HKD {spot_fx["HKD"]:.2f} &nbsp;·&nbsp; USD/CNY {spot_fx["CNY"]:.2f}</span>'
+    f'<span>SONGXI CAPITAL &nbsp;·&nbsp; GLOBAL TMT LONG / SHORT</span>'
+    f'<span class="sx-fx-meta">{date_str} &nbsp;·&nbsp; USD/HKD {spot_fx["HKD"]:.2f} &nbsp;·&nbsp; USD/CNY {spot_fx["CNY"]:.2f}</span>'
     f'</div>'
     f'<div class="sx-hero-row">'
     f'<div>'
     f'<h1 class="sx-title">松熙 TMT 模拟仓</h1>'
-    f'<div class="sx-subtitle">美股 · 港股 · A股多市场统一美元净值与多空风险归因系统（基金份额法 TWR）</div>'
+    f'<div class="sx-subtitle">美股 · 港股 · A股多市场统一美元净值核算（基金份额法 TWR）</div>'
     f'</div>'
-    f'<div class="sx-hero-metrics">'
-    f'<div class="sx-hero-block">'
-    f'<span class="sx-hero-nav-lbl">单位净值 (Unit NAV)</span>'
+    f'<div class="sx-hero-right">'
+    f'<span class="sx-hero-lbl">单位净值 · UNIT NAV</span>'
     f'<div class="sx-hero-val-row">'
-    f'<span class="sx-hero-nav-val">{unit_nav_now:.4f}</span>'
+    f'<span class="sx-hero-nav-val">{fmt_unit_nav_html(unit_nav_now)}</span>'
     f'<span class="sx-pill {si_cls}">{si_txt}</span>'
-    f'<span class="sx-pill {d1_cls}">{d1_txt}</span>'
+    f'{d1_html}'
     f'</div></div>'
-    f'</div>'
     f'</div>'
     f'<div class="sx-kpi-grid">'
     f'<div class="sx-kpi-cell">'
     f'<div class="sx-kpi-lbl">组合净资产 (AUM)</div>'
-    f'<div class="sx-kpi-val">{fmt_money(nav_usd)}</div>'
+    f'<div class="sx-kpi-val">{fmt_money_html(nav_usd, 0, "$")}</div>'
     f'<div class="sx-kpi-sub">累计本金 {fmt_money(paid_in_now)}</div>'
     f'</div>'
     f'<div class="sx-kpi-cell">'
     f'<div class="sx-kpi-lbl">累计投资净盈亏</div>'
-    f'<div class="sx-kpi-val" style="color:{c_pnl_col};">{fmt_signed_money(cum_pnl_usd)}</div>'
-    f'<div class="sx-kpi-sub">已剔除入出金本金变动</div>'
+    f'<div class="sx-kpi-val" style="color:{c_pnl_col};">{fmt_money_html(cum_pnl_usd, 0, "$", signed=True)}</div>'
+    f'<div class="sx-kpi-sub">1周 {r1w_s} &nbsp;·&nbsp; 1月 {r1m_s}</div>'
     f'</div>'
     f'<div class="sx-kpi-cell">'
-    f'<div class="sx-kpi-lbl">相对基准超额 (vs SPY)</div>'
-    f'<div class="sx-kpi-val" style="color:{c_xs_col};">{xs_val_txt}</div>'
+    f'<div class="sx-kpi-lbl">相对基准 (vs SPY)</div>'
+    f'<div class="sx-kpi-val" style="color:{c_xs_col};">{xs_val_html}</div>'
     f'<div class="sx-kpi-sub">{xs_sub_txt}</div>'
     f'</div>'
     f'<div class="sx-kpi-cell">'
-    f'<div class="sx-kpi-lbl">近 1 周 / 近 1 月</div>'
-    f'<div class="sx-kpi-val"><span style="color:{r1w_col};">{r1w_txt}</span> <span style="color:#C9C5B8;font-weight:400;">/</span> <span style="color:{r1m_col};">{r1m_txt}</span></div>'
-    f'<div class="sx-kpi-sub">时间加权净值收益率</div>'
+    f'<div class="sx-kpi-lbl">多空敞口结构</div>'
+    f'<div class="sx-kpi-val">净 {net_exp_pct:+.1f}<span class="sx-unit">%</span></div>'
+    f'<div class="sx-kpi-sub">多 {long_exp_pct:.0f}% · 空 -{short_exp_pct:.0f}% · 毛 {gross_exp_pct:.0f}%</div>'
     f'</div>'
     f'<div class="sx-kpi-cell">'
-    f'<div class="sx-kpi-lbl">{cash_lbl}</div>'
-    f'<div class="sx-kpi-val">{fmt_money(cash_now)}</div>'
-    f'<div class="sx-kpi-sub">占净资产 {cash_pct:+.1f}%</div>'
-    f'</div>'
-    f'<div class="sx-kpi-cell">'
-    f'<div class="sx-kpi-lbl">历史最大回撤</div>'
-    f'<div class="sx-kpi-val">{max_dd_full:.1f}%</div>'
-    f'<div class="sx-kpi-sub">{sharpe_str}</div>'
+    f'<div class="sx-kpi-lbl">{cash_lbl}与风控</div>'
+    f'<div class="sx-kpi-val">{fmt_money_html(cash_now, 0, "$")} <span class="sx-dec" style="font-size:0.74rem;">({cash_pct:+.1f}%)</span></div>'
+    f'<div class="sx-kpi-sub">{risk_sub_str}</div>'
     f'</div>'
     f'</div>'
-    f'<div class="sx-exp-footer">'
-    f'<div class="sx-exp-bar" title="多头 / 空头 / 现金资产结构">'
+    f'<div class="sx-edge-bar" title="多头 {long_exp_pct:.1f}% / 空头 {short_exp_pct:.1f}% / 现金 {cash_pct:.1f}%">'
     f'<div style="width:{w_long_bar:.2f}%;background:{C_EXP_LONG};"></div>'
     f'<div style="width:{w_short_bar:.2f}%;background:{C_EXP_SHORT};"></div>'
     f'<div style="width:{w_cash_bar:.2f}%;background:{C_EXP_CASH};"></div>'
-    f'</div>'
-    f'<div class="sx-exp-legend">'
-    f'<span class="sx-exp-leg-items">'
-    f'<span><span class="sx-leg-dot" style="background:{C_EXP_LONG};"></span>多头 {long_exp_pct:.1f}% ({fmt_money(long_mv_now)})</span>'
-    f'<span><span class="sx-leg-dot" style="background:{C_EXP_SHORT};"></span>空头 -{short_exp_pct:.1f}% ({fmt_money(short_mv_now)})</span>'
-    f'<span><span class="sx-leg-dot" style="background:{C_EXP_CASH};"></span>现金 {cash_pct:+.1f}%</span>'
-    f'</span>'
-    f'<span style="font-weight:600;color:#151513;">净敞口 {net_exp_pct:+.1f}% &nbsp;·&nbsp; 毛敞口 {gross_exp_pct:.1f}%</span>'
-    f'</div>'
     f'</div>'
     f'</div>'
 )
@@ -1986,10 +2151,10 @@ st.markdown(masthead_html, unsafe_allow_html=True)
 
 
 # ==========================================
-# 10. 观察区间统一控制栏与精确切片
+# 11. 极简无边框区间控制栏
 # ==========================================
 _PERIODS = ["1周", "1月", "3月", "YTD", "1年", "ALL", "自定义"]
-c_p_left, c_p_right = st.columns([3.3, 2.4])
+c_p_left, c_p_right = st.columns([3.4, 2.3])
 with c_p_left:
     time_range = ui_pills("观察区间", _PERIODS, default="1月", key="_sx_period_bar")
 
@@ -2033,16 +2198,15 @@ n_trades_window = int((df_tx_window["Ticker"] != "CASH").sum()) if not df_tx_win
 
 if time_range != "自定义":
     with c_p_right:
-        win_start_lbl = df_nav_filtered.index.min().strftime("%Y-%m-%d") if not df_nav_filtered.empty else filter_start_ts.strftime("%Y-%m-%d")
-        win_end_lbl = actual_end_ts.strftime("%Y-%m-%d") if actual_end_ts is not None else filter_end_ts.strftime("%Y-%m-%d")
+        win_s = df_nav_filtered.index.min().strftime("%Y-%m-%d") if not df_nav_filtered.empty else filter_start_ts.strftime("%Y-%m-%d")
+        win_e = actual_end_ts.strftime("%Y-%m-%d") if actual_end_ts is not None else filter_end_ts.strftime("%Y-%m-%d")
         st.markdown(
-            f'<div class="sx-window-badge">'
-            f'<span style="color:#858178;">观察窗口</span>'
-            f'<b>{win_start_lbl} → {win_end_lbl}</b>'
-            f'<span style="color:#D6D0C0;">|</span>'
-            f'<span>区间 <b style="color:{color_for_pnl(period_twr_ret)};">{period_twr_ret * 100:+.2f}%</b></span>'
-            f'<span style="color:#D6D0C0;">|</span>'
-            f'<span>调仓 <b>{n_trades_window}</b> 笔</span>'
+            f'<div class="sx-period-meta">'
+            f'<span>{win_s} — {win_e}</span>'
+            f'<span class="sx-sep">·</span>'
+            f'<span>在途 {n_open_long}多 / {n_open_short}空</span>'
+            f'<span class="sx-sep">·</span>'
+            f'<span>期间调仓 {n_trades_window} 笔</span>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -2090,17 +2254,17 @@ if not df_perf_period.empty:
 
 
 # ==========================================
-# 11. 四大核心商业分析工作区 Tabs
+# 12. 四大核心工作区 Tabs（去冗余 · 首屏直出）
 # ==========================================
 tab1, tab2, tab3, tab4 = st.tabs([
-    "净值走势与风险",
-    "持仓结构与多市场敞口",
+    "净值与风险",
+    "持仓台账与敞口",
     "区间盈亏归因",
-    "交易流水台账",
+    "交易流水",
 ])
 
 # ------------------------------------------
-# TAB 1: 净值走势、超额、历史多空敞口与动态回撤
+# TAB 1: 一屏直出净值走势、超额、敞口演变与回撤
 # ------------------------------------------
 with tab1:
     if df_nav_filtered.empty:
@@ -2152,54 +2316,53 @@ with tab1:
         lo_u = float(plot_df["Unit NAV"].min())
 
         p_daily_rets = plot_df["Unit NAV"].pct_change().dropna()
+        win_day_part = ""
         if len(p_daily_rets) >= 3:
             win_days = int((p_daily_rets > 0).sum())
             act_days = int((p_daily_rets.abs() > 1e-9).sum())
-            win_day_txt = f"日胜率 {win_days}/{act_days} ({win_days / act_days * 100:.0f}%)" if act_days > 0 else "净值平稳"
-        else:
-            win_day_txt = "基于份额净值峰值计算"
+            if act_days > 0:
+                win_day_part = f'<span class="sx-sep">|</span><span>日胜率 <b>{win_days / act_days * 100:.0f}%</b> ({win_days}/{act_days})</span>'
 
-        st.markdown(
-            f'<div class="sx-stat-strip">'
-            f'<div class="sx-stat-card"><div class="k">区间时间加权收益 (TWR)</div>'
-            f'<div class="v" style="color:{color_for_pnl(period_twr_ret)};">{p_ret_pct:+.2f}%</div>'
-            f'<div class="s">区间净盈亏 {fmt_signed_money(period_net_pnl)}</div></div>'
-            f'<div class="sx-stat-card"><div class="k">区间相对 SPY 超额</div>'
-            f'<div class="v" style="color:{color_for_pnl(alpha_p_pct)};">{(f"{alpha_p_pct:+.2f}pp" if alpha_p_pct is not None else "—")}</div>'
-            f'<div class="s">{(f"同期 SPY {spy_p_pct:+.2f}%" if spy_p_pct is not None else "无基准对比")}</div></div>'
-            f'<div class="sx-stat-card"><div class="k">区间最大回撤</div>'
-            f'<div class="v">{dd_min_p:.2f}%</div>'
-            f'<div class="s">{win_day_txt}</div></div>'
-            f'<div class="sx-stat-card"><div class="k">区间单位净值区间</div>'
-            f'<div class="v">{hi_u:.4f} / {lo_u:.4f}</div>'
-            f'<div class="s">截至 {actual_end_ts.strftime("%Y-%m-%d")} 收盘</div></div>'
-            f'</div>',
-            unsafe_allow_html=True,
+        alpha_part = (
+            f'<span>相对 SPY <b style="color:{color_for_pnl(alpha_p_pct)};">{alpha_p_pct:+.2f}pp</b></span>'
+            if alpha_p_pct is not None
+            else ""
         )
 
         with st.container(border=True):
             st.markdown(
-                '<div class="sx-card-hdr">'
-                '<span class="sx-card-title">组合收益曲线、基准对比与动态回撤</span>'
-                '<span class="sx-card-note">交易日时间序列 · 下方子图为同期动态回撤 (%)</span>'
-                '</div>',
+                f'<div class="sx-card-hdr">'
+                f'<div class="sx-card-hdr-left">'
+                f'<span class="sx-card-title">区间收益与回撤走势</span>'
+                f'<span class="sx-inline-hero" style="color:{color_for_pnl(period_twr_ret)};">{p_ret_pct:+.2f}%</span>'
+                f'<span class="sx-pill {pill_cls_for_pnl(period_net_pnl)}">{fmt_signed_money(period_net_pnl)}</span>'
+                f'</div>'
+                f'<div class="sx-inline-stats">'
+                f'{alpha_part}'
+                f'<span class="sx-sep">|</span>'
+                f'<span>区间最大回撤 <b>{dd_min_p:.2f}%</b></span>'
+                f'<span class="sx-sep">|</span>'
+                f'<span>净值高低 <b>{hi_u:.4f}</b> / {lo_u:.4f}</span>'
+                f'{win_day_part}'
+                f'</div></div>',
                 unsafe_allow_html=True,
             )
-            ctrl1, ctrl2 = st.columns([3.8, 1.2])
+
+            ctrl1, ctrl2 = st.columns([3.8, 1.1])
             with ctrl1:
                 _scales = [
-                    "单位净值 (起点=100)",
-                    "组合总资产 ($)",
-                    "累计超额 (vs SPY)",
-                    "历史多空敞口 (%)",
+                    "净值指数 (100)",
+                    "总资产 ($)",
+                    "超额收益 (vs SPY)",
+                    "多空敞口 (%)",
                 ]
-                nav_scale = ui_pills("图表维度", _scales, default="单位净值 (起点=100)", key="sx_nav_scale")
+                nav_scale = ui_pills("图表维度", _scales, default="净值指数 (100)", key="sx_nav_scale")
             with ctrl2:
                 show_trades = st.checkbox(
                     "标注调仓时点",
                     value=False,
                     key="sx_trade_marks",
-                    disabled=nav_scale.startswith("历史多空敞口"),
+                    disabled=nav_scale.startswith("多空敞口"),
                 )
 
             line_mode = "lines+markers" if len(plot_df) <= 2 else "lines"
@@ -2207,11 +2370,11 @@ with tab1:
                 rows=2,
                 cols=1,
                 shared_xaxes=True,
-                row_heights=[0.75, 0.25],
-                vertical_spacing=0.05,
+                row_heights=[0.76, 0.24],
+                vertical_spacing=0.045,
             )
 
-            if nav_scale.startswith("历史多空敞口"):
+            if nav_scale.startswith("多空敞口"):
                 denom_s = plot_df["Total Assets"].replace(0, np.nan)
                 long_exp_s = (plot_df["Long MV"] / denom_s * 100.0).fillna(0.0)
                 short_exp_s = (-plot_df["Short MV"] / denom_s * 100.0).fillna(0.0)
@@ -2221,11 +2384,11 @@ with tab1:
                     go.Scatter(
                         x=plot_df.index,
                         y=long_exp_s,
-                        name="多头敞口 %",
+                        name="多头敞口",
                         mode=line_mode,
-                        line=dict(color=C_EXP_LONG, width=1.6),
+                        line=dict(color=C_EXP_LONG, width=1.5),
                         fill="tozeroy",
-                        fillcolor="rgba(29, 59, 99, 0.13)",
+                        fillcolor="rgba(27, 54, 93, 0.10)",
                         hovertemplate="多头敞口: <b>+%{y:.1f}%</b><extra></extra>",
                     ),
                     row=1,
@@ -2235,11 +2398,11 @@ with tab1:
                     go.Scatter(
                         x=plot_df.index,
                         y=short_exp_s,
-                        name="空头敞口 %",
+                        name="空头敞口",
                         mode=line_mode,
-                        line=dict(color=C_EXP_SHORT, width=1.6),
+                        line=dict(color=C_EXP_SHORT, width=1.5),
                         fill="tozeroy",
-                        fillcolor="rgba(92, 111, 132, 0.16)",
+                        fillcolor="rgba(91, 110, 130, 0.13)",
                         hovertemplate="空头敞口: <b>%{y:.1f}%</b><extra></extra>",
                     ),
                     row=1,
@@ -2249,48 +2412,61 @@ with tab1:
                     go.Scatter(
                         x=plot_df.index,
                         y=net_exp_s,
-                        name="净敞口 %",
+                        name="净敞口",
                         mode=line_mode,
-                        line=dict(color=C_INK, width=2.2),
+                        line=dict(color=C_INK, width=2.1),
                         hovertemplate="净敞口: <b>%{y:+.1f}%</b><extra></extra>",
                     ),
                     row=1,
                     col=1,
                 )
-                fig_nav.add_hline(y=0.0, line_dash="dot", line_color="#CFCAB9", line_width=1, row=1, col=1)
-                fig_nav.update_yaxes(title_text="占净资产敞口 (%)", row=1, col=1)
+                fig_nav.add_hline(y=0.0, line_dash="dot", line_color="#D8D4C8", line_width=1, row=1, col=1)
+                fig_nav.update_yaxes(ticksuffix="%", row=1, col=1)
             else:
-                if nav_scale.startswith("单位净值"):
+                if nav_scale.startswith("净值指数"):
                     y_main = plot_df["Idx_Fund"]
                     y_bench = plot_df["Idx_SPY"] if has_spy else None
-                    y_axis_title = "净值指数 (起点=100)"
                     ref_hline = 100.0
                     main_ht = "松熙组合: <b>%{y:.2f}</b><extra></extra>"
                     bench_ht = "标普 500 (SPY): %{y:.2f}<extra></extra>"
-                elif nav_scale.startswith("组合总资产"):
+                    y_tick_kw = dict(tickformat=".1f")
+                elif nav_scale.startswith("总资产"):
                     y_main = plot_df["Total Assets"]
                     y_bench = (plot_df["Idx_SPY"] / 100.0 * assets_base) if has_spy else None
-                    y_axis_title = "总资产 (USD $)"
                     ref_hline = assets_base
-                    main_ht = "组合总资产: <b>$%{y:,.0f}</b><extra></extra>"
+                    main_ht = "组合净资产: <b>$%{y:,.0f}</b><extra></extra>"
                     bench_ht = "SPY 等额基准: $%{y:,.0f}<extra></extra>"
+                    y_tick_kw = dict(tickprefix="$", tickformat="~s")
                 else:
                     y_main = (plot_df["Idx_Fund"] - plot_df["Idx_SPY"]) if has_spy else (plot_df["Idx_Fund"] - 100.0)
                     y_bench = None
-                    y_axis_title = "相对 SPY 累计超额 (pp)"
                     ref_hline = 0.0
                     main_ht = "累计超额: <b>%{y:+.2f}pp</b><extra></extra>"
                     bench_ht = ""
+                    y_tick_kw = dict(ticksuffix="pp")
 
+                # 隐形基准锚线 + 柔和净值呼吸阴影（不破坏 Y 轴自适应缩放）
+                fig_nav.add_trace(
+                    go.Scatter(
+                        x=plot_df.index,
+                        y=[ref_hline] * len(plot_df),
+                        mode="lines",
+                        line=dict(color="rgba(0,0,0,0)", width=0),
+                        showlegend=False,
+                        hoverinfo="skip",
+                    ),
+                    row=1,
+                    col=1,
+                )
                 fig_nav.add_trace(
                     go.Scatter(
                         x=plot_df.index,
                         y=y_main,
-                        name="松熙组合" if not nav_scale.startswith("累计超额") else "累计超额 (pp)",
+                        name="松熙组合" if not nav_scale.startswith("超额") else "相对超额 (pp)",
                         mode=line_mode,
-                        line=dict(color=C_NAV, width=2.35),
-                        fill="tozeroy" if nav_scale.startswith("累计超额") else None,
-                        fillcolor="rgba(166, 75, 42, 0.09)" if nav_scale.startswith("累计超额") else None,
+                        line=dict(color=C_NAV, width=2.25),
+                        fill="tonexty",
+                        fillcolor="rgba(20, 20, 19, 0.035)" if not nav_scale.startswith("超额") else "rgba(158, 71, 42, 0.07)",
                         hovertemplate=main_ht,
                     ),
                     row=1,
@@ -2303,20 +2479,38 @@ with tab1:
                             y=y_bench,
                             name="标普 500 (SPY)",
                             mode=line_mode,
-                            line=dict(color=C_SPY, width=1.55, dash="dot"),
+                            line=dict(color=C_SPY, width=1.45, dash="dot"),
                             hovertemplate=bench_ht,
                         ),
                         row=1,
                         col=1,
                     )
 
-                fig_nav.add_hline(y=ref_hline, line_dash="dot", line_color="#D5D0C3", line_width=1, row=1, col=1)
+                # 终端最新估值锚点 (End-of-Line Anchor Dot)
+                if not y_main.dropna().empty:
+                    last_x = y_main.dropna().index[-1]
+                    last_y = float(y_main.dropna().iloc[-1])
+                    fig_nav.add_trace(
+                        go.Scatter(
+                            x=[last_x],
+                            y=[last_y],
+                            mode="markers",
+                            marker=dict(size=7.5, color=C_NAV, line=dict(width=2, color="#FFFFFF")),
+                            showlegend=False,
+                            hoverinfo="skip",
+                        ),
+                        row=1,
+                        col=1,
+                    )
+
+                fig_nav.add_hline(y=ref_hline, line_dash="dot", line_color="#DCD8CC", line_width=1, row=1, col=1)
+                fig_nav.update_yaxes(**y_tick_kw, row=1, col=1)
 
                 vis_trades = df_tx_window[df_tx_window["Ticker"] != "CASH"].copy()
                 if show_trades and not vis_trades.empty:
                     n_days = vis_trades["Date_Norm"].nunique()
                     annotate = n_days <= 6
-                    ay_offsets = [-34, 38, -56, 56]
+                    ay_offsets = [-34, 38, -54, 54]
                     for idx_day, (d_tx, grp) in enumerate(vis_trades.groupby("Date_Norm")):
                         if plot_df.empty:
                             continue
@@ -2328,7 +2522,7 @@ with tab1:
                         y_pt = float(y_main.loc[d_plot])
                         has_b = any(a == "BUY" for a in grp["Action"])
                         has_s = any(a == "SELL" for a in grp["Action"])
-                        mk_col = "#B8860B" if (has_b and has_s) else (C_EXP_LONG if has_b else C_EXP_SHORT)
+                        mk_col = C_ACCENT if (has_b and has_s) else (C_EXP_LONG if has_b else C_EXP_SHORT)
                         mk_sym = "diamond" if (has_b and has_s) else "circle"
 
                         hover_lines = [f"<b>{d_tx.strftime('%Y-%m-%d')}</b>"]
@@ -2342,14 +2536,14 @@ with tab1:
                             hover_lines.append(
                                 f"<span style='color:{tag_c}'><b>{eff_txt} {tkr_esc}</b></span> · "
                                 f"{h_esc(r_tx['CurrSym'])}{abs(r_tx['Notional_Local']):,.0f} ({fmt_money(abs(r_tx['Notional_USD']))})"
-                                + (f"<br><span style='color:#6B6860'>{rsn_esc}</span>" if rsn_esc else "")
+                                + (f"<br><span style='color:#6E6B63'>{rsn_esc}</span>" if rsn_esc else "")
                             )
                         fig_nav.add_trace(
                             go.Scatter(
                                 x=[d_plot],
                                 y=[y_pt],
                                 mode="markers",
-                                marker=dict(symbol=mk_sym, size=9, color=mk_col, line=dict(width=1.4, color="#FDFCF9")),
+                                marker=dict(symbol=mk_sym, size=8.5, color=mk_col, line=dict(width=1.5, color="#FFFFFF")),
                                 showlegend=False,
                                 hovertext="<br>".join(hover_lines),
                                 hoverinfo="text",
@@ -2371,15 +2565,14 @@ with tab1:
                                 arrowcolor=mk_col,
                                 ax=0,
                                 ay=ay_offsets[idx_day % len(ay_offsets)],
-                                bgcolor="#FDFCF9",
+                                bgcolor="#FFFFFF",
                                 bordercolor=C_BORDER_STRONG,
                                 borderwidth=1,
                                 borderpad=4,
-                                font=dict(size=10.5, color=C_INK),
+                                font=dict(size=10.2, color=C_INK),
                                 row=1,
                                 col=1,
                             )
-                fig_nav.update_yaxes(title_text=y_axis_title, row=1, col=1)
 
             fig_nav.add_trace(
                 go.Scatter(
@@ -2388,89 +2581,173 @@ with tab1:
                     name="动态回撤",
                     mode=line_mode,
                     fill="tozeroy",
-                    line=dict(color=C_DD, width=1.15),
-                    fillcolor="rgba(166, 75, 42, 0.14)",
+                    line=dict(color=C_DD, width=1.1),
+                    fillcolor="rgba(158, 71, 42, 0.11)",
                     showlegend=False,
                     hovertemplate="动态回撤: <b>%{y:.2f}%</b><extra></extra>",
                 ),
                 row=2,
                 col=1,
             )
-            fig_nav.update_yaxes(title_text="回撤 %", row=2, col=1)
-            apply_chart_style(fig_nav, height=495, showlegend=True, orientation="v")
+            fig_nav.update_yaxes(ticksuffix="%", row=2, col=1)
+            apply_chart_style(fig_nav, height=465, showlegend=True, orientation="v")
             st.plotly_chart(fig_nav, use_container_width=True, config={"displayModeBar": False})
 
 
 # ------------------------------------------
-# TAB 2: 持仓结构、多市场敞口与建仓成本对比
+# TAB 2: 高定 HTML 资产台账与哑光圆角分布图
 # ------------------------------------------
 with tab2:
     if not pos_data:
         st.info("该区间期末无在途持仓。")
     else:
-        if stale_names:
-            st.caption("估值提示：部分标的当日无新行情，沿用最近收盘或成交价估值 — " + " · ".join(stale_names))
-
         df_pos = pd.DataFrame(pos_data)
         eq_pos = df_pos[df_pos["Ticker"] != "CASH"]
 
         long_p = float(eq_pos.loc[eq_pos["Type"] == "多头", "Pct"].sum())
         short_p = float(eq_pos.loc[eq_pos["Type"] == "空头", "Pct"].sum())
         cash_p = float(df_pos.loc[df_pos["Ticker"] == "CASH", "Pct"].sum())
-        long_v = float(eq_pos.loc[eq_pos["Type"] == "多头", "Value"].sum())
-        short_v = float(eq_pos.loc[eq_pos["Type"] == "空头", "Value"].sum())
 
-        def _mkt_summary(m_code):
-            sub_m = eq_pos[eq_pos["MarketCode"] == m_code]
-            net_m = float(sub_m["Pct"].sum())
-            gross_m = float(sub_m["Pct"].abs().sum())
-            cnt_m = len(sub_m)
-            return net_m, gross_m, cnt_m
-
-        us_net_p, us_gross_p, us_cnt = _mkt_summary("US")
-        hk_net_p, hk_gross_p, hk_cnt = _mkt_summary("HK")
-        cn_net_p, cn_gross_p, cn_cnt = _mkt_summary("CN")
-
-        st.markdown(
-            f'<div class="sx-stat-strip">'
-            f'<div class="sx-stat-card"><div class="k">多头 / 空头敞口</div>'
-            f'<div class="v"><span style="color:{C_EXP_LONG};">+{long_p:.1f}%</span> <span style="color:#C9C5B8;">/</span> <span style="color:{C_EXP_SHORT};">{short_p:.1f}%</span></div>'
-            f'<div class="s">多 {fmt_money(long_v)} · 空 {fmt_money(short_v)} · 现金 {cash_p:.1f}%</div></div>'
-            f'<div class="sx-stat-card"><div class="k">美股敞口 (US · {us_cnt}只)</div>'
-            f'<div class="v">{us_net_p:+.1f}%</div>'
-            f'<div class="s">毛敞口 {us_gross_p:.1f}%</div></div>'
-            f'<div class="sx-stat-card"><div class="k">港股敞口 (HK · {hk_cnt}只)</div>'
-            f'<div class="v">{hk_net_p:+.1f}%</div>'
-            f'<div class="s">毛敞口 {hk_gross_p:.1f}%</div></div>'
-            f'<div class="sx-stat-card"><div class="k">A股敞口 (CN · {cn_cnt}只)</div>'
-            f'<div class="v">{cn_net_p:+.1f}%</div>'
-            f'<div class="s">毛敞口 {cn_gross_p:.1f}%</div></div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+        us_net_p = float(eq_pos.loc[eq_pos["MarketCode"] == "US", "Pct"].sum())
+        hk_net_p = float(eq_pos.loc[eq_pos["MarketCode"] == "HK", "Pct"].sum())
+        cn_net_p = float(eq_pos.loc[eq_pos["MarketCode"] == "CN", "Pct"].sum())
 
         vwap_map = calculate_vwap_cost_basis(df_tx_enriched, as_of_date=actual_end_ts)
-        col_w, col_c = st.columns(2)
+        enriched_pos = []
+        cost_rows = []
+        for r_pos in pos_data:
+            tkr = r_pos["Ticker"]
+            item = dict(r_pos)
+            item["VWAP"] = None
+            item["PnL_Pct"] = np.nan
+            item["PnL_USD"] = np.nan
+            if tkr != "CASH":
+                c_info = vwap_map.get(tkr)
+                cur_loc = float(r_pos["LocalPx"])
+                if c_info and cur_loc > 0:
+                    vwap_loc = float(c_info["vwap_local"])
+                    vwap_usd = float(c_info["vwap_usd"])
+                    direction = c_info["direction"]
+                    qty_abs = abs(float(r_pos["Shares"]))
+                    cur_usd_per_sh = abs(float(r_pos["Value"])) / qty_abs if qty_abs > 1e-6 else 0.0
+                    if direction == "多头":
+                        pnl_loc_pct = (cur_loc - vwap_loc) / vwap_loc * 100.0 if vwap_loc > 0 else 0.0
+                        pnl_usd_abs = (cur_usd_per_sh - vwap_usd) * qty_abs
+                    else:
+                        pnl_loc_pct = (vwap_loc - cur_loc) / vwap_loc * 100.0 if vwap_loc > 0 else 0.0
+                        pnl_usd_abs = (vwap_usd - cur_usd_per_sh) * qty_abs
+                    item["VWAP"] = vwap_loc
+                    item["PnL_Pct"] = pnl_loc_pct
+                    item["PnL_USD"] = pnl_usd_abs
+                    cost_rows.append({
+                        "代码": tkr,
+                        "市场": r_pos["Market"],
+                        "币种符号": r_pos["CurrSym"],
+                        "方向": direction,
+                        "建仓均价": vwap_loc,
+                        "现价": cur_loc,
+                        "浮盈亏%": pnl_loc_pct,
+                        "浮盈亏$": pnl_usd_abs,
+                        "权重%": r_pos["Pct"],
+                    })
+            enriched_pos.append(item)
 
+        with st.container(border=True):
+            mkt_parts = [f"US <b>{us_net_p:+.1f}%</b>"]
+            if abs(hk_net_p) > 0.05 or any(x["MarketCode"] == "HK" for x in enriched_pos):
+                mkt_parts.append(f"HK <b>{hk_net_p:+.1f}%</b>")
+            if abs(cn_net_p) > 0.05 or any(x["MarketCode"] == "CN" for x in enriched_pos):
+                mkt_parts.append(f"CN <b>{cn_net_p:+.1f}%</b>")
+            mkt_inline_html = " · ".join(mkt_parts)
+
+            st.markdown(
+                f'<div class="sx-card-hdr">'
+                f'<div class="sx-card-hdr-left">'
+                f'<span class="sx-card-title">持仓资产台账</span>'
+                f'<span style="font-size:0.76rem;color:#8A877E;">截至 {actual_end_ts.strftime("%Y-%m-%d")}</span>'
+                f'</div>'
+                f'<div class="sx-inline-stats">'
+                f'<span>多头 <b style="color:{C_EXP_LONG};">+{long_p:.1f}%</b></span>'
+                f'<span>空头 <b style="color:{C_EXP_SHORT};">{short_p:.1f}%</b></span>'
+                f'<span>现金 <b>{cash_p:+.1f}%</b></span>'
+                f'<span class="sx-sep">|</span>'
+                f'<span>{mkt_inline_html}</span>'
+                f'</div></div>',
+                unsafe_allow_html=True,
+            )
+
+            tb_c1, tb_c2 = st.columns([3.8, 1.0])
+            with tb_c1:
+                hold_sort = ui_pills(
+                    "持仓排序",
+                    ["按仓位权重", "按浮盈亏金额", "按浮盈亏幅度"],
+                    default="按仓位权重",
+                    key="_sx_hold_sort",
+                )
+
+            stocks_only = [x for x in enriched_pos if x["Ticker"] != "CASH"]
+            cash_only = [x for x in enriched_pos if x["Ticker"] == "CASH"]
+            if hold_sort == "按浮盈亏金额":
+                stocks_only.sort(key=lambda x: (-1e18 if pd.isna(x["PnL_USD"]) else float(x["PnL_USD"])), reverse=True)
+            elif hold_sort == "按浮盈亏幅度":
+                stocks_only.sort(key=lambda x: (-1e18 if pd.isna(x["PnL_Pct"]) else float(x["PnL_Pct"])), reverse=True)
+            else:
+                stocks_only.sort(key=lambda x: abs(float(x["Pct"])), reverse=True)
+            ordered_pos = stocks_only + cash_only
+
+            with tb_c2:
+                export_hold_df = pd.DataFrame([
+                    {
+                        "代码": r["Ticker"],
+                        "市场": r["Market"],
+                        "方向": r["Type"],
+                        "币种": r["Currency"],
+                        "数量": r["Shares"],
+                        "建仓均价": r["VWAP"],
+                        "现价": r["LocalPx"],
+                        "市值_USD": r["Value"],
+                        "权重_%": r["Pct"],
+                        "浮盈亏_%": r["PnL_Pct"],
+                        "浮盈亏_USD": r["PnL_USD"],
+                    }
+                    for r in ordered_pos
+                ])
+                st.download_button(
+                    "导出持仓 CSV",
+                    data=export_hold_df.to_csv(index=False).encode("utf-8-sig"),
+                    file_name=f"songxi_holdings_{actual_end_ts.strftime('%Y%m%d')}.csv",
+                    mime="text/csv",
+                    use_container_width=True,
+                )
+
+            st.markdown(render_holdings_html_table(ordered_pos), unsafe_allow_html=True)
+            if stale_names:
+                st.caption("估值提示：部分标的当日沿用最近收盘或成交价估值 — " + " · ".join(stale_names))
+
+        col_w, col_c = st.columns(2)
         with col_w:
             with st.container(border=True):
                 st.markdown(
-                    '<div class="sx-card-hdr"><span class="sx-card-title">组合仓位权重结构</span>'
-                    '<span class="sx-card-note">深蓝=多头 · 灰蓝=空头 · 暖灰=现金</span></div>',
+                    '<div class="sx-card-hdr"><span class="sx-card-title">仓位权重分布</span>'
+                    '<span class="sx-inline-stats"><span>占净资产比例 (%)</span></span></div>',
                     unsafe_allow_html=True,
                 )
                 df_w = df_pos.assign(_abs=df_pos["Pct"].abs()).sort_values("_abs", ascending=True).copy()
                 df_w["Label"] = df_w.apply(
-                    lambda r: "CASH [USD]" if r["Ticker"] == "CASH" else f"{r['Ticker']} [{r['MarketCode']}]",
+                    lambda r: "CASH" if r["Ticker"] == "CASH" else f"{r['Ticker']}",
                     axis=1,
                 )
-                w_colors = [
+                w_fills = [
+                    C_EXP_CASH_FILL if r["Ticker"] == "CASH" else (C_EXP_LONG_FILL if r["Value"] >= 0 else C_EXP_SHORT_FILL)
+                    for _, r in df_w.iterrows()
+                ]
+                w_lines = [
                     C_EXP_CASH if r["Ticker"] == "CASH" else (C_EXP_LONG if r["Value"] >= 0 else C_EXP_SHORT)
                     for _, r in df_w.iterrows()
                 ]
                 w_hover = [
-                    f"<b>{h_esc(r['Label'])}</b> · {h_esc(r['Market'])}{h_esc(r['Type'])}<br>"
-                    f"折合市值 {fmt_money(r['Value'])}<br>占净值权重 <b>{r['Pct']:+.2f}%</b>"
+                    f"<b>{h_esc(r['Ticker'])}</b> · {h_esc(r['Market'])}{h_esc(r['Type'])}<br>"
+                    f"市值 {fmt_money(r['Value'])} · 权重 <b>{r['Pct']:+.2f}%</b>"
                     for _, r in df_w.iterrows()
                 ]
                 fig_w = go.Figure(
@@ -2481,71 +2758,36 @@ with tab2:
                         text=[f"{p:+.1f}%" for p in df_w["Pct"]],
                         textposition="outside",
                         cliponaxis=False,
-                        textfont=dict(size=11, color=C_INK),
-                        marker_color=w_colors,
-                        marker_line_width=0,
+                        textfont=dict(size=10.8, color=C_SUB),
+                        marker=make_bar_marker(w_fills, w_lines),
                         hovertext=w_hover,
                         hoverinfo="text",
                     )
                 )
-                fig_w.add_vline(x=0, line_width=1, line_color=C_INK)
-                fig_w.update_xaxes(title="占净资产权重 (%)", range=calc_hbar_range(df_w["Pct"], min_span=10.0, pad_mult=1.35))
-                apply_chart_style(fig_w, height=max(310, len(df_w) * 36 + 56), showlegend=False, orientation="h")
+                fig_w.add_vline(x=0, line_width=1, line_color=C_BORDER_STRONG)
+                fig_w.update_xaxes(ticksuffix="%", range=calc_hbar_range(df_w["Pct"], min_span=10.0, pad_mult=1.34))
+                apply_chart_style(fig_w, height=max(280, len(df_w) * 34 + 44), showlegend=False, orientation="h")
                 st.plotly_chart(fig_w, use_container_width=True, config={"displayModeBar": False})
-
-        cost_rows = []
-        for r_pos in pos_data:
-            tkr = r_pos["Ticker"]
-            if tkr == "CASH":
-                continue
-            c_info = vwap_map.get(tkr)
-            cur_loc = float(r_pos["LocalPx"])
-            if not c_info or cur_loc <= 0:
-                continue
-            vwap_loc = float(c_info["vwap_local"])
-            vwap_usd = float(c_info["vwap_usd"])
-            direction = c_info["direction"]
-            qty_abs = abs(float(r_pos["Shares"]))
-            cur_usd_per_sh = abs(float(r_pos["Value"])) / qty_abs if qty_abs > 1e-6 else 0.0
-
-            if direction == "多头":
-                pnl_loc_pct = (cur_loc - vwap_loc) / vwap_loc * 100.0 if vwap_loc > 0 else 0.0
-                pnl_usd_abs = (cur_usd_per_sh - vwap_usd) * qty_abs
-            else:
-                pnl_loc_pct = (vwap_loc - cur_loc) / vwap_loc * 100.0 if vwap_loc > 0 else 0.0
-                pnl_usd_abs = (vwap_usd - cur_usd_per_sh) * qty_abs
-
-            cost_rows.append({
-                "代码": tkr,
-                "市场": r_pos["Market"],
-                "币种": r_pos["Currency"],
-                "币种符号": r_pos["CurrSym"],
-                "方向": direction,
-                "建仓均价": vwap_loc,
-                "现价": cur_loc,
-                "浮盈亏%": pnl_loc_pct,
-                "浮盈亏$": pnl_usd_abs,
-                "权重%": r_pos["Pct"],
-            })
 
         with col_c:
             with st.container(border=True):
                 st.markdown(
-                    '<div class="sx-card-hdr"><span class="sx-card-title">持仓建仓均价与浮盈亏</span>'
-                    '<span class="sx-card-note">红=浮盈 · 绿=浮亏（按原币加权成本对比）</span></div>',
+                    '<div class="sx-card-hdr"><span class="sx-card-title">持仓成本浮盈亏幅度</span>'
+                    '<span class="sx-inline-stats"><span>原币现价相对建仓均价 (%)</span></span></div>',
                     unsafe_allow_html=True,
                 )
                 if cost_rows:
                     df_cost = pd.DataFrame(cost_rows).sort_values("浮盈亏%", ascending=True).reset_index(drop=True)
                     df_cost["标签"] = df_cost.apply(
-                        lambda r: f"{r['代码']} [{'空' if r['方向'] == '空头' else '多'}]",
+                        lambda r: f"{r['代码']} ({'空' if r['方向'] == '空头' else '多'})",
                         axis=1,
                     )
-                    c_bars = [C_POS if v >= 0 else C_NEG for v in df_cost["浮盈亏%"]]
+                    c_fills = [C_POS_FILL if v >= 0 else C_NEG_FILL for v in df_cost["浮盈亏%"]]
+                    c_lines = [C_POS if v >= 0 else C_NEG for v in df_cost["浮盈亏%"]]
                     hover_texts = [
                         f"<b>{h_esc(r['代码'])}</b> · {h_esc(r['市场'])}{h_esc(r['方向'])}<br>"
                         f"均价 {h_esc(r['币种符号'])}{r['建仓均价']:,.2f} → 现价 {h_esc(r['币种符号'])}{r['现价']:,.2f}<br>"
-                        f"权重 {r['权重%']:+.1f}% · 折合浮盈亏 <b>{fmt_signed_money(r['浮盈亏$'])}</b>"
+                        f"浮盈亏 <b>{fmt_signed_money(r['浮盈亏$'])}</b> ({r['浮盈亏%']:+.1f}%)"
                         for _, r in df_cost.iterrows()
                     ]
                     fig_c = go.Figure(
@@ -2553,86 +2795,28 @@ with tab2:
                             y=df_cost["标签"],
                             x=df_cost["浮盈亏%"],
                             orientation="h",
-                            marker_color=c_bars,
-                            marker_line_width=0,
+                            marker=make_bar_marker(c_fills, c_lines),
                             text=[f"{v:+.1f}%" for v in df_cost["浮盈亏%"]],
                             textposition="outside",
                             cliponaxis=False,
-                            textfont=dict(size=11, color=C_INK),
+                            textfont=dict(size=10.8, color=C_SUB),
                             hovertext=hover_texts,
                             hoverinfo="text",
                         )
                     )
-                    fig_c.add_vline(x=0, line_width=1, line_color=C_INK)
+                    fig_c.add_vline(x=0, line_width=1, line_color=C_BORDER_STRONG)
                     fig_c.update_xaxes(
-                        title="原币持仓浮盈亏 (%)",
-                        range=calc_hbar_range(df_cost["浮盈亏%"], min_span=8.0, pad_mult=1.36),
+                        ticksuffix="%",
+                        range=calc_hbar_range(df_cost["浮盈亏%"], min_span=8.0, pad_mult=1.35),
                     )
-                    apply_chart_style(fig_c, height=max(310, len(df_cost) * 36 + 56), showlegend=False, orientation="h")
+                    apply_chart_style(fig_c, height=max(280, len(df_cost) * 34 + 44), showlegend=False, orientation="h")
                     st.plotly_chart(fig_c, use_container_width=True, config={"displayModeBar": False})
                 else:
                     st.info("暂无可计算成本的股票持仓。")
 
-        with st.container(border=True):
-            th_l, th_r = st.columns([3.8, 1.0])
-            with th_l:
-                st.markdown(
-                    f'<div class="sx-card-hdr" style="border-bottom:none;margin-bottom:2px;padding-bottom:0;">'
-                    f'<span class="sx-card-title">持仓明细台账</span>'
-                    f'<span class="sx-card-note">估值基准日: {actual_end_ts.strftime("%Y-%m-%d")} · 支持点击表头按任意数值列排序</span></div>',
-                    unsafe_allow_html=True,
-                )
-            cost_lookup = {r["代码"]: r for r in cost_rows} if cost_rows else {}
-            tbl_rows = []
-            for r_pos in sorted(pos_data, key=lambda x: abs(x["Pct"]), reverse=True):
-                tkr = r_pos["Ticker"]
-                sym_p = r_pos["CurrSym"]
-                ci = cost_lookup.get(tkr)
-                px_dec = 3 if r_pos["MarketCode"] == "HK" else 2
-                tbl_rows.append({
-                    "代码": tkr,
-                    "市场": r_pos["Market"],
-                    "方向": r_pos["Type"],
-                    "币种": r_pos["Currency"],
-                    "数量": float(r_pos["Shares"]),
-                    "建仓均价 (原币)": f"{sym_p}{ci['建仓均价']:,.{px_dec}f}" if ci else "—",
-                    "现价 (原币)": f"{sym_p}{r_pos['LocalPx']:,.{px_dec}f}" if tkr != "CASH" else "—",
-                    "市值 (USD)": float(r_pos["Value"]),
-                    "权重 %": float(r_pos["Pct"]),
-                    "浮盈亏 %": float(ci["浮盈亏%"]) if ci else np.nan,
-                    "浮盈亏 (USD)": float(ci["浮盈亏$"]) if ci else np.nan,
-                })
-            df_tbl_show = pd.DataFrame(tbl_rows)
-            with th_r:
-                pos_csv = df_tbl_show.to_csv(index=False).encode("utf-8-sig")
-                st.download_button(
-                    "导出持仓快照 CSV",
-                    data=pos_csv,
-                    file_name=f"songxi_holdings_{actual_end_ts.strftime('%Y%m%d')}.csv",
-                    mime="text/csv",
-                    use_container_width=True,
-                )
-
-            styled_holdings = (
-                df_tbl_show.style.apply(style_exposure_dir, subset=["方向"])
-                .apply(style_pnl_col, subset=["浮盈亏 %", "浮盈亏 (USD)"])
-                .format({
-                    "数量": fmt_shares,
-                    "市值 (USD)": lambda v: fmt_money(v, 0),
-                    "权重 %": lambda v: fmt_pct(v, 1, signed=True),
-                    "浮盈亏 %": lambda v: fmt_pct(v, 1, signed=True),
-                    "浮盈亏 (USD)": lambda v: fmt_signed_money(v, 0),
-                })
-            )
-            st.dataframe(
-                styled_holdings,
-                use_container_width=True,
-                hide_index=True,
-            )
-
 
 # ------------------------------------------
-# TAB 3: 区间单票与多市场盈亏归因
+# TAB 3: 极简一体化区间盈亏归因
 # ------------------------------------------
 with tab3:
     if df_perf_period.empty:
@@ -2641,48 +2825,36 @@ with tab3:
         long_pnl = float(df_perf_period.loc[df_perf_period["类型"] == "多头", "总盈亏"].sum())
         short_pnl = float(df_perf_period.loc[df_perf_period["类型"] == "空头", "总盈亏"].sum())
         closed_pnl = float(df_perf_period.loc[df_perf_period["类型"] == "已平仓", "总盈亏"].sum())
-        closed_cnt = int((df_perf_period["类型"] == "已平仓").sum())
 
         winners = df_perf_period[df_perf_period["总盈亏"] > 1.0]
         losers = df_perf_period[df_perf_period["总盈亏"] < -1.0]
         active_cnt = len(winners) + len(losers)
-        win_rate_str = (
-            f"胜率 {len(winners)}/{active_cnt} ({len(winners) / active_cnt * 100:.0f}%)"
+        win_rate_html = (
+            f'<span class="sx-sep">|</span><span>胜率 <b>{len(winners) / active_cnt * 100:.0f}%</b> ({len(winners)}/{active_cnt})</span>'
             if active_cnt > 0
-            else "暂无显著波动"
-        )
-
-        us_pnl = float(df_perf_period.loc[df_perf_period["市场码"] == "US", "总盈亏"].sum())
-        hk_pnl = float(df_perf_period.loc[df_perf_period["市场码"] == "HK", "总盈亏"].sum())
-        cn_pnl = float(df_perf_period.loc[df_perf_period["市场码"] == "CN", "总盈亏"].sum())
-
-        st.markdown(
-            f'<div class="sx-stat-strip">'
-            f'<div class="sx-stat-card"><div class="k">区间净投资盈亏</div>'
-            f'<div class="v" style="color:{color_for_pnl(period_net_pnl)};">{fmt_signed_money(period_net_pnl)}</div>'
-            f'<div class="s">TWR 收益率 {period_twr_ret * 100:+.2f}% · {win_rate_str}</div></div>'
-            f'<div class="sx-stat-card"><div class="k">在途多头贡献</div>'
-            f'<div class="v" style="color:{color_for_pnl(long_pnl)};">{fmt_signed_money(long_pnl)}</div>'
-            f'<div class="s">在途空头贡献 {fmt_signed_money(short_pnl)}</div></div>'
-            f'<div class="sx-stat-card"><div class="k">已平仓实现盈亏 ({closed_cnt}只)</div>'
-            f'<div class="v" style="color:{color_for_pnl(closed_pnl)};">{fmt_signed_money(closed_pnl)}</div>'
-            f'<div class="s">区间内清仓及波段兑现损益</div></div>'
-            f'<div class="sx-stat-card"><div class="k">分市场盈亏 (US · HK · CN)</div>'
-            f'<div class="v" style="font-size:0.96rem;">{fmt_signed_money(us_pnl)} · {fmt_signed_money(hk_pnl)} · {fmt_signed_money(cn_pnl)}</div>'
-            f'<div class="s">含股价波动与汇率折算损益</div></div>'
-            f'</div>',
-            unsafe_allow_html=True,
+            else ""
         )
 
         with st.container(border=True):
             st.markdown(
-                '<div class="sx-card-hdr"><span class="sx-card-title">区间单票美元盈亏贡献分解</span>'
-                '<span class="sx-card-note">单票贡献之和严格等于区间净投资盈亏（零残差闭合）</span></div>',
+                f'<div class="sx-card-hdr">'
+                f'<div class="sx-card-hdr-left">'
+                f'<span class="sx-card-title">区间单票盈亏归因</span>'
+                f'<span class="sx-inline-hero" style="color:{color_for_pnl(period_net_pnl)};">{fmt_signed_money(period_net_pnl)}</span>'
+                f'<span class="sx-pill {pill_cls_for_pnl(period_twr_ret)}">TWR {period_twr_ret * 100:+.2f}%</span>'
+                f'</div>'
+                f'<div class="sx-inline-stats">'
+                f'<span>在途多头 <b style="color:{color_for_pnl(long_pnl)};">{fmt_signed_money(long_pnl)}</b></span>'
+                f'<span>在途空头 <b style="color:{color_for_pnl(short_pnl)};">{fmt_signed_money(short_pnl)}</b></span>'
+                f'<span>已平仓 <b style="color:{color_for_pnl(closed_pnl)};">{fmt_signed_money(closed_pnl)}</b></span>'
+                f'{win_rate_html}'
+                f'</div></div>',
                 unsafe_allow_html=True,
             )
+
             attr_scope = ui_pills(
                 "归因筛选",
-                ["全部标的", "仅在途持仓", "仅已平仓", "Top 10 核心贡献/拖累"],
+                ["全部标的", "仅在途持仓", "仅已平仓", "Top 10 贡献与拖累"],
                 default="全部标的",
                 key="_sx_attr_scope",
             )
@@ -2705,14 +2877,15 @@ with tab3:
                 plot_pnl = plot_pnl.sort_values("总盈亏", ascending=True).reset_index(drop=True)
                 tag_map = {"多头": "多", "空头": "空", "已平仓": "平"}
                 plot_pnl["标签"] = plot_pnl.apply(
-                    lambda r: f"{r['代码']} [{r['市场码']}·{tag_map.get(r['类型'], r['类型'])}]",
+                    lambda r: f"{r['代码']} ({tag_map.get(r['类型'], r['类型'])})",
                     axis=1,
                 )
-                p_colors = [C_POS if x >= 0 else C_NEG for x in plot_pnl["总盈亏"]]
+                p_fills = [C_POS_FILL if x >= 0 else C_NEG_FILL for x in plot_pnl["总盈亏"]]
+                p_lines = [C_POS if x >= 0 else C_NEG for x in plot_pnl["总盈亏"]]
                 pnl_hover = [
-                    f"<b>{h_esc(r['标签'])}</b> · {h_esc(r['市场'])}{h_esc(r['类型'])}<br>"
+                    f"<b>{h_esc(r['代码'])}</b> · {h_esc(r['市场'])}{h_esc(r['类型'])}<br>"
                     f"区间净贡献 <b>{fmt_signed_money(r['总盈亏'])}</b> ({r['贡献%']:+.2f}%)<br>"
-                    f"单票投入资本回报 {r['资本收益率%']:+.1f}%"
+                    f"单票资本回报 {r['资本收益率%']:+.1f}%"
                     for _, r in plot_pnl.iterrows()
                 ]
                 fig_pnl = go.Figure(
@@ -2720,82 +2893,56 @@ with tab3:
                         y=plot_pnl["标签"],
                         x=plot_pnl["总盈亏"],
                         orientation="h",
-                        marker_color=p_colors,
-                        marker_line_width=0,
+                        marker=make_bar_marker(p_fills, p_lines),
                         text=[f"{fmt_signed_money(v)} ({c:+.1f}%)" for v, c in zip(plot_pnl["总盈亏"], plot_pnl["贡献%"])],
                         textposition="outside",
                         cliponaxis=False,
-                        textfont=dict(size=11.2, color=C_INK),
+                        textfont=dict(size=10.8, color=C_SUB),
                         hovertext=pnl_hover,
                         hoverinfo="text",
                     )
                 )
-                fig_pnl.add_vline(x=0, line_width=1, line_color=C_INK)
+                fig_pnl.add_vline(x=0, line_width=1, line_color=C_BORDER_STRONG)
                 fig_pnl.update_xaxes(
+                    tickprefix="$",
                     range=calc_hbar_range(plot_pnl["总盈亏"], min_span=500.0, pad_mult=1.42),
-                    title="区间美元盈亏贡献 USD（括号内为对组合期初资产贡献百分点）",
                 )
-                apply_chart_style(fig_pnl, height=max(310, len(plot_pnl) * 36 + 64), showlegend=False, orientation="h")
-                fig_pnl.update_layout(margin=dict(l=20, r=36, t=12, b=14))
+                apply_chart_style(fig_pnl, height=max(300, len(plot_pnl) * 34 + 48), showlegend=False, orientation="h")
+                fig_pnl.update_layout(margin=dict(l=16, r=32, t=8, b=12))
                 st.plotly_chart(fig_pnl, use_container_width=True, config={"displayModeBar": False})
 
                 if not quiet_df.empty:
-                    st.caption("注：区间盈亏绝对值小于 $25 的微小波动标的已折叠 — " + "、".join(quiet_df["代码"].tolist()))
+                    st.caption("微小波动已折叠 (< $25)：" + "、".join(quiet_df["代码"].tolist()))
 
         with st.container(border=True):
             ah_l, ah_r = st.columns([3.8, 1.0])
+            us_pnl = float(df_perf_period.loc[df_perf_period["市场码"] == "US", "总盈亏"].sum())
+            hk_pnl = float(df_perf_period.loc[df_perf_period["市场码"] == "HK", "总盈亏"].sum())
+            cn_pnl = float(df_perf_period.loc[df_perf_period["市场码"] == "CN", "总盈亏"].sum())
             with ah_l:
                 st.markdown(
-                    '<div class="sx-card-hdr" style="border-bottom:none;margin-bottom:2px;padding-bottom:0;">'
-                    '<span class="sx-card-title">完整归因明细账本</span>'
-                    '<span class="sx-card-note">包含区间内全部在途与已平仓标的 · 点击列标题可排序</span></div>',
+                    f'<div class="sx-card-hdr" style="border-bottom:none;margin-bottom:4px;padding-bottom:0;">'
+                    f'<span class="sx-card-title">归因明细账本</span>'
+                    f'<span class="sx-inline-stats"><span>US {fmt_signed_money(us_pnl)} · HK {fmt_signed_money(hk_pnl)} · CN {fmt_signed_money(cn_pnl)}</span></span></div>',
                     unsafe_allow_html=True,
                 )
-            attr_show = pd.DataFrame({
-                "代码": df_perf_period["代码"],
-                "市场": df_perf_period["市场"],
-                "期末状态": df_perf_period["类型"],
-                "币种": df_perf_period["币种"],
-                "区间盈亏 (USD)": df_perf_period["总盈亏"].astype(float),
-                "组合贡献 %": df_perf_period["贡献%"].astype(float),
-                "单票 ROI %": df_perf_period["资本收益率%"].astype(float),
-                "期末持仓": df_perf_period["当前持仓"].astype(float),
-                "期末市值 (USD)": df_perf_period["当前市值"].astype(float),
-            })
             with ah_r:
-                attr_csv = attr_show.to_csv(index=False).encode("utf-8-sig")
                 st.download_button(
-                    "导出归因明细 CSV",
-                    data=attr_csv,
+                    "导出归因 CSV",
+                    data=df_perf_period.to_csv(index=False).encode("utf-8-sig"),
                     file_name=f"songxi_attribution_{actual_end_ts.strftime('%Y%m%d')}.csv",
                     mime="text/csv",
                     use_container_width=True,
                 )
-            styled_attr = (
-                attr_show.style.apply(style_exposure_dir, subset=["期末状态"])
-                .apply(style_pnl_col, subset=["区间盈亏 (USD)", "组合贡献 %", "单票 ROI %"])
-                .format({
-                    "区间盈亏 (USD)": lambda v: fmt_signed_money(v, 0),
-                    "组合贡献 %": lambda v: fmt_pct(v, 2, signed=True),
-                    "单票 ROI %": lambda v: fmt_pct(v, 1, signed=True),
-                    "期末持仓": lambda v: "—" if abs(float(v)) < 1e-6 else fmt_shares(v),
-                    "期末市值 (USD)": lambda v: "—" if abs(float(v)) < 1e-2 else fmt_money(v, 0),
-                })
-            )
-            st.dataframe(styled_attr, use_container_width=True, hide_index=True)
+            st.markdown(render_attribution_html_table(df_perf_period), unsafe_allow_html=True)
 
 
 # ------------------------------------------
-# TAB 4: 商业级交易流水台账 (Trade Blotter)
+# TAB 4: 高定可换行备注的交易流水台账
 # ------------------------------------------
 with tab4:
     with st.container(border=True):
-        st.markdown(
-            '<div class="sx-card-hdr"><span class="sx-card-title">历史交易与资金流水台账 (Trade Blotter)</span>'
-            '<span class="sx-card-note">自动识别建仓 / 加减仓 / 平多平空生命周期动作</span></div>',
-            unsafe_allow_html=True,
-        )
-        f1, f2, f3, f4 = st.columns([1.6, 1.1, 1.1, 1.5])
+        f1, f2, f3, f4 = st.columns([1.7, 1.0, 1.1, 1.3])
         with f1:
             kw_search = st.text_input(
                 "搜索流水",
@@ -2818,7 +2965,7 @@ with tab4:
         with f4:
             sort_mode = st.selectbox(
                 "排序方式",
-                ["日期 · 最新优先", "日期 · 最早优先", "证券代码 · A→Z", "成交金额 · 从大到小"],
+                ["最新日期优先", "最早日期优先", "按代码 A→Z", "按成交金额"],
                 label_visibility="collapsed",
             )
 
@@ -2837,11 +2984,11 @@ with tab4:
         if target_tx.empty:
             st.info("当前筛选条件下暂无流水记录。")
         else:
-            if sort_mode.startswith("日期 · 最新"):
+            if sort_mode == "最新日期优先":
                 display_df = target_tx.sort_values(["Date_Norm", "_seq"], ascending=[False, False])
-            elif sort_mode.startswith("日期 · 最早"):
+            elif sort_mode == "最早日期优先":
                 display_df = target_tx.sort_values(["Date_Norm", "_seq"], ascending=[True, True])
-            elif sort_mode.startswith("证券代码"):
+            elif sort_mode.startswith("按代码"):
                 display_df = target_tx.sort_values(["Ticker", "Date_Norm"], ascending=[True, False])
             else:
                 display_df = target_tx.assign(_abs_u=target_tx["Notional_USD"].abs()).sort_values(
@@ -2851,48 +2998,25 @@ with tab4:
             eq_sub = display_df[display_df["Ticker"] != "CASH"]
             buy_sum_u = float(eq_sub.loc[eq_sub["Action"] == "BUY", "Notional_USD"].abs().sum()) if not eq_sub.empty else 0.0
             sell_sum_u = float(eq_sub.loc[eq_sub["Action"] == "SELL", "Notional_USD"].abs().sum()) if not eq_sub.empty else 0.0
-            st.caption(
-                f"共 {len(display_df)} 笔记录  ·  股票买入/平空总额 {fmt_money(buy_sum_u)}  ·  股票卖出/做空总额 {fmt_money(sell_sum_u)}"
-            )
 
-            blotter_df = pd.DataFrame({
-                "日期": display_df["Date_Norm"].dt.strftime("%Y-%m-%d"),
-                "代码": display_df["Ticker"],
-                "市场": display_df["Market"],
-                "交易动作": display_df["Effect"],
-                "成交数量": display_df["Shares"].astype(float),
-                "成交价 (原币)": [
-                    f"{sym}{px:,.{3 if str(tkr).endswith('.HK') else 2}f}" if tkr != "CASH" else "—"
-                    for sym, px, tkr in zip(display_df["CurrSym"], display_df["Price"], display_df["Ticker"])
-                ],
-                "成交额 (USD)": display_df["Notional_USD"].astype(float),
-                "交易后持仓": display_df["PostShares"].astype(float),
-                "投资逻辑 / 备注": display_df["Reason"].fillna("").astype(str),
-            })
-
-            styled_blotter = blotter_df.style.apply(style_exposure_dir, subset=["交易动作"]).format({
-                "成交数量": fmt_shares,
-                "成交额 (USD)": lambda v: fmt_signed_money(v, 0),
-                "交易后持仓": lambda v: "—" if pd.isna(v) else ("已平仓" if abs(float(v)) < 0.5 else fmt_shares(v)),
-            })
-            st.dataframe(
-                styled_blotter,
-                use_container_width=True,
-                hide_index=True,
-                column_config={
-                    "日期": st.column_config.TextColumn("日期", width="small"),
-                    "代码": st.column_config.TextColumn("代码", width="small"),
-                    "市场": st.column_config.TextColumn("市场", width="small"),
-                    "交易动作": st.column_config.TextColumn("交易动作", width="small"),
-                    "成交价 (原币)": st.column_config.TextColumn("成交价 (原币)", width="small"),
-                    "投资逻辑 / 备注": st.column_config.TextColumn("投资逻辑 / 备注", width="large"),
-                },
+            st.markdown(
+                f'<div class="sx-card-hdr" style="margin-top:4px;">'
+                f'<span class="sx-card-title">交易与资金流水</span>'
+                f'<div class="sx-inline-stats">'
+                f'<span>共 <b>{len(display_df)}</b> 笔</span>'
+                f'<span class="sx-sep">|</span>'
+                f'<span>买入/平空 <b>{fmt_money(buy_sum_u)}</b></span>'
+                f'<span class="sx-sep">|</span>'
+                f'<span>卖出/做空 <b>{fmt_money(sell_sum_u)}</b></span>'
+                f'</div></div>',
+                unsafe_allow_html=True,
             )
+            st.markdown(render_blotter_html_table(display_df), unsafe_allow_html=True)
 
 st.markdown(
     f'<div class="sx-footer">'
-    f'<span>SONGXI CAPITAL &nbsp;·&nbsp; INSTITUTIONAL PORTFOLIO ANALYTICS & EXECUTION OS</span>'
-    f'<span>METHODOLOGY: TIME-WEIGHTED UNITIZED NAV (TWR) &nbsp;·&nbsp; BASE CURRENCY: USD &nbsp;·&nbsp; AS OF {date_str}</span>'
+    f'<span>SONGXI CAPITAL &nbsp;·&nbsp; PORTFOLIO MANAGEMENT SYSTEM</span>'
+    f'<span>TIME-WEIGHTED UNITIZED NAV (TWR) &nbsp;·&nbsp; USD BASE &nbsp;·&nbsp; {date_str}</span>'
     f'</div>',
     unsafe_allow_html=True,
 )
