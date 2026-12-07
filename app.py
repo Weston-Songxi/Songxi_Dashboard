@@ -427,11 +427,11 @@ def normalize_ticker(raw: str, market_hint: str = "AUTO") -> str:
     - A股：688256 / 688256.SH / SH688256 / 300308 / 300308.SZ / 300308 CH -> 688256.SS / 300308.SZ
     - 美股：NVDA / BRK.B / NVDA US -> NVDA / BRK-B
     """
-    if raw is None:
+    if raw is None or (isinstance(raw, float) and (raw != raw)):
         return ""
     s = str(raw).strip().upper()
     s = s.replace("．", ".").replace("：", ":").replace("　", " ")
-    if not s:
+    if not s or s in ("NAN", "NONE", "NULL"):
         return ""
     if s == "CASH":
         return "CASH"
@@ -481,7 +481,7 @@ def normalize_ticker(raw: str, market_hint: str = "AUTO") -> str:
             return f"{code}.HK"
         if suf in ("SH", "SS"):
             return f"{code}.SS"
-        if suf == "SZ":
+        if suf in ("SZ":
             return f"{code}.SZ"
         if suf == "BJ":
             return f"{code}.BJ"
@@ -699,7 +699,7 @@ def clear_all_data():
 
 
 # ==========================================
-# 5. 时区安全多市场行情、拆股与汇率引擎
+# 5. 时区安全多市场行情与汇率引擎
 # ==========================================
 def _positive(x):
     try:
@@ -746,9 +746,9 @@ def _extract_yf_field(raw: pd.DataFrame, field: str, tickers_list: list) -> pd.D
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _download_group_history(tickers_tuple: tuple, start_date_str: str, include_actions: bool = True):
+def _download_group_history(tickers_tuple: tuple, start_date_str: str):
     if not tickers_tuple:
-        return pd.DataFrame(), pd.DataFrame()
+        return pd.DataFrame()
     start_ts = pd.to_datetime(start_date_str)
     buffer_date = (start_ts - pd.Timedelta(days=400)).strftime("%Y-%m-%d")
     t_list = list(tickers_tuple)
@@ -756,15 +756,12 @@ def _download_group_history(tickers_tuple: tuple, start_date_str: str, include_a
         raw = yf.download(
             t_list,
             start=buffer_date,
-            auto_adjust=False,
-            actions=include_actions,
+            auto_adjust=True,
             progress=False,
         )
     except Exception:
-        return pd.DataFrame(), pd.DataFrame()
-    close_df = _extract_yf_field(raw, "Close", t_list)
-    splits_df = _extract_yf_field(raw, "Stock Splits", t_list) if include_actions else pd.DataFrame()
-    return close_df, splits_df
+        return pd.DataFrame()
+    return _extract_yf_field(raw, "Close", t_list)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -782,7 +779,7 @@ def get_spot_fx_per_usd() -> dict:
             except Exception:
                 val = None
             if not val:
-                h = tk.history(period="5d", auto_adjust=False)
+                h = tk.history(period="5d", auto_adjust=True)
                 if h is not None and not h.empty:
                     val = _positive(h["Close"].dropna().iloc[-1])
         except Exception:
@@ -793,7 +790,7 @@ def get_spot_fx_per_usd() -> dict:
 
 
 def get_market_bundle(tickers: list, start_date):
-    """按市场分组拉取美股/港股/A股未复权收盘价、拆股因子与历史每日汇率"""
+    """按市场分组拉取美股/港股/A股复权收盘价与历史每日汇率"""
     clean_tickers = sorted({normalize_ticker(t) for t in tickers if t and normalize_ticker(t) != "CASH"} | {"SPY"})
     us_list, hk_list, cn_list = [], [], []
     for t in clean_tickers:
@@ -806,15 +803,13 @@ def get_market_bundle(tickers: list, start_date):
             us_list.append(t)
 
     start_str = str(pd.to_datetime(start_date).date())
-    close_parts, split_parts = [], []
+    close_parts = []
     with st.spinner("正在同步美股 · 港股 · A股行情与汇率..."):
         for grp in (us_list, hk_list, cn_list):
             if grp:
-                c_df, s_df = _download_group_history(tuple(grp), start_str, include_actions=True)
+                c_df = _download_group_history(tuple(grp), start_str)
                 if not c_df.empty:
                     close_parts.append(c_df)
-                if not s_df.empty:
-                    split_parts.append(s_df)
 
         fx_df = pd.DataFrame()
         fx_needed = []
@@ -823,7 +818,7 @@ def get_market_bundle(tickers: list, start_date):
         if cn_list:
             fx_needed.append("USDCNY=X")
         if fx_needed:
-            fx_raw, _ = _download_group_history(tuple(fx_needed), start_str, include_actions=False)
+            fx_raw = _download_group_history(tuple(fx_needed), start_str)
             if not fx_raw.empty:
                 fx_df = fx_raw.copy()
 
@@ -841,13 +836,6 @@ def get_market_bundle(tickers: list, start_date):
     else:
         price_data = st.session_state.get("_last_price_data", pd.DataFrame())
 
-    if split_parts:
-        split_data = pd.concat(split_parts, axis=1).sort_index()
-        split_data = split_data[~split_data.index.duplicated(keep="last")].fillna(0.0)
-        st.session_state["_last_split_data"] = split_data
-    else:
-        split_data = st.session_state.get("_last_split_data", pd.DataFrame())
-
     fx_clean = pd.DataFrame(index=price_data.index if not price_data.empty else pd.DatetimeIndex([]))
     spot_fx = get_spot_fx_per_usd()
     for ccy, sym in (("HKD", "USDHKD=X"), ("CNY", "USDCNY=X")):
@@ -859,7 +847,7 @@ def get_market_bundle(tickers: list, start_date):
         elif not fx_clean.index.empty:
             fx_clean[ccy] = spot_fx[ccy]
 
-    return price_data, split_data, fx_clean, spot_fx
+    return price_data, fx_clean, spot_fx
 
 
 @st.cache_data(ttl=25, show_spinner=False)
@@ -874,7 +862,7 @@ def get_anytime_price(ticker: str):
 
     if mkt == "US":
         try:
-            h = tk.history(period="2d", interval="1m", prepost=True, auto_adjust=False)
+            h = tk.history(period="2d", interval="1m", prepost=True, auto_adjust=True)
             if h is not None and not h.empty:
                 s = h["Close"].dropna()
                 if not s.empty:
@@ -901,7 +889,7 @@ def get_anytime_price(ticker: str):
 
     if mkt in ("HK", "CN"):
         try:
-            h_intra = tk.history(period="2d", interval="5m", prepost=False, auto_adjust=False)
+            h_intra = tk.history(period="2d", interval="5m", prepost=False, auto_adjust=True)
             if h_intra is not None and not h_intra.empty:
                 s = h_intra["Close"].dropna()
                 if not s.empty:
@@ -915,7 +903,7 @@ def get_anytime_price(ticker: str):
         return last, f"{meta['market_cn']}最新"
 
     try:
-        h5 = tk.history(period="10d", interval="1d", auto_adjust=False, prepost=False)
+        h5 = tk.history(period="10d", interval="1d", auto_adjust=True, prepost=False)
         if h5 is not None and not h5.empty:
             s = h5["Close"].dropna()
             if not s.empty:
@@ -961,7 +949,7 @@ def _order_priority(row) -> int:
     return 1
 
 
-def calculate_full_history(df_trans, price_data, split_data, fx_data, spot_fx, sys_start_date):
+def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_date):
     if df_trans.empty:
         return pd.DataFrame(), {}, pd.DataFrame()
 
@@ -1059,17 +1047,6 @@ def calculate_full_history(df_trans, price_data, split_data, fx_data, spot_fx, s
     for d in full_dates:
         d_norm = d.normalize()
 
-        if split_data is not None and not split_data.empty and d_norm in split_data.index:
-            sp_row = split_data.loc[d_norm]
-            if isinstance(sp_row, pd.Series):
-                for t_sp, ratio in sp_row.items():
-                    if pd.notna(ratio) and float(ratio) > 0 and abs(float(ratio) - 1.0) > 1e-4:
-                        r_val = float(ratio)
-                        if abs(holdings.get(t_sp, 0.0)) > 1e-8:
-                            holdings[t_sp] *= r_val
-                        if t_sp in last_px_local and last_px_local[t_sp] > 0:
-                            last_px_local[t_sp] /= r_val
-
         if d_norm in trans_grouped.groups:
             for _, r in trans_grouped.get_group(d_norm).iterrows():
                 exec_row(r, d_norm)
@@ -1155,9 +1132,9 @@ def calculate_full_history(df_trans, price_data, split_data, fx_data, spot_fx, s
     return df_nav, daily_snapshots, df_tx_enriched
 
 
-def calculate_vwap_cost_basis(df_tx_enriched: pd.DataFrame, split_data: pd.DataFrame = None, as_of_date=None):
+def calculate_vwap_cost_basis(df_tx_enriched: pd.DataFrame, as_of_date=None):
     """
-    计算截至 as_of_date 的多空加权平均建仓成本（同时支持原币均价与美元均价，并自动前推拆股除权）
+    计算截至 as_of_date 的多空加权平均建仓成本（同时支持原币均价与美元均价）
     """
     if df_tx_enriched is None or df_tx_enriched.empty:
         return {}
@@ -1168,54 +1145,40 @@ def calculate_vwap_cost_basis(df_tx_enriched: pd.DataFrame, split_data: pd.DataF
 
     result = {}
     for ticker, grp in sub.groupby("Ticker", sort=False):
-        tx_by_day = grp.groupby("Date_Norm", sort=False)
-        first_d = grp["Date_Norm"].min()
-        walk_days = pd.date_range(start=first_d, end=end_ts, freq="D")
-
         net_shares = 0.0
         open_cost_local = 0.0
         open_cost_usd = 0.0
 
-        for d in walk_days:
-            if split_data is not None and not split_data.empty and (d in split_data.index) and (ticker in split_data.columns):
-                r = split_data.loc[d, ticker]
-                if pd.notna(r) and float(r) > 0 and abs(float(r) - 1.0) > 1e-4:
-                    if abs(net_shares) > 1e-6:
-                        net_shares *= float(r)
+        for _, row in grp.iterrows():
+            s = float(row["Shares"])
+            p_loc = float(row["Price"])
+            fx_m = float(row.get("FX_To_USD", 1.0))
+            p_usd = p_loc * fx_m
+            prev_net = net_shares
+            new_net = prev_net + s
 
-            if d not in tx_by_day.groups:
-                continue
-
-            for _, row in tx_by_day.get_group(d).iterrows():
-                s = float(row["Shares"])
-                p_loc = float(row["Price"])
-                fx_m = float(row.get("FX_To_USD", 1.0))
-                p_usd = p_loc * fx_m
-                prev_net = net_shares
-                new_net = prev_net + s
-
-                if abs(prev_net) < 1e-6:
-                    net_shares = new_net
-                    open_cost_local = abs(s) * p_loc
-                    open_cost_usd = abs(s) * p_usd
-                elif abs(new_net) < 1e-6:
-                    net_shares = 0.0
-                    open_cost_local = 0.0
-                    open_cost_usd = 0.0
-                elif (prev_net > 0) == (new_net > 0):
-                    if abs(new_net) > abs(prev_net):
-                        open_cost_local += abs(s) * p_loc
-                        open_cost_usd += abs(s) * p_usd
-                    else:
-                        scale = abs(new_net) / abs(prev_net)
-                        open_cost_local *= scale
-                        open_cost_usd *= scale
-                    net_shares = new_net
+            if abs(prev_net) < 1e-6:
+                net_shares = new_net
+                open_cost_local = abs(s) * p_loc
+                open_cost_usd = abs(s) * p_usd
+            elif abs(new_net) < 1e-6:
+                net_shares = 0.0
+                open_cost_local = 0.0
+                open_cost_usd = 0.0
+            elif (prev_net > 0) == (new_net > 0):
+                if abs(new_net) > abs(prev_net):
+                    open_cost_local += abs(s) * p_loc
+                    open_cost_usd += abs(s) * p_usd
                 else:
-                    rem = abs(new_net)
-                    open_cost_local = rem * p_loc
-                    open_cost_usd = rem * p_usd
-                    net_shares = new_net
+                    scale = abs(new_net) / abs(prev_net)
+                    open_cost_local *= scale
+                    open_cost_usd *= scale
+                net_shares = new_net
+            else:
+                rem = abs(new_net)
+                open_cost_local = rem * p_loc
+                open_cost_usd = rem * p_usd
+                net_shares = new_net
 
         if abs(net_shares) > 1e-6:
             result[ticker] = {
@@ -1305,9 +1268,10 @@ def calculate_period_attribution(df_tx_enriched, daily_snapshots, start_date, en
         roi_pct = (pnl_usd / capital_used * 100.0) if capital_used > 1e-6 else 0.0
         contrib_pct = (pnl_usd / base_capital * 100.0) if abs(base_capital) > 1e-6 else 0.0
 
-        if qty_e > 1e-6:
+        is_dust = (abs(qty_e) < 0.5) and (abs(val_e) < 100.0)
+        if not is_dust and qty_e > 1e-6:
             status = "多头"
-        elif qty_e < -1e-6:
+        elif not is_dust and qty_e < -1e-6:
             status = "空头"
         else:
             status = "已平仓"
@@ -1346,13 +1310,12 @@ else:
 
 if not df_trans.empty:
     stock_tickers = df_trans[df_trans["Ticker"] != "CASH"]["Ticker"].unique().tolist()
-    price_data, split_data, fx_data, spot_fx = get_market_bundle(stock_tickers, st.session_state["sys_start_date"])
+    price_data, fx_data, spot_fx = get_market_bundle(stock_tickers, st.session_state["sys_start_date"])
     df_nav_full, daily_snapshots, df_tx_enriched = calculate_full_history(
-        df_trans, price_data, split_data, fx_data, spot_fx, st.session_state["sys_start_date"]
+        df_trans, price_data, fx_data, spot_fx, st.session_state["sys_start_date"]
     )
 else:
     price_data = pd.DataFrame()
-    split_data = pd.DataFrame()
     fx_data = pd.DataFrame()
     spot_fx = get_spot_fx_per_usd()
     df_nav_full = pd.DataFrame()
@@ -1378,7 +1341,6 @@ with st.sidebar:
         get_spot_fx_per_usd.clear()
         get_anytime_price.clear()
         st.session_state.pop("_last_price_data", None)
-        st.session_state.pop("_last_split_data", None)
         st.rerun()
 
     if not df_nav_full.empty and daily_snapshots:
@@ -1398,6 +1360,8 @@ with st.sidebar:
         snap_rows = []
         for tkr, sh in current_holdings.items():
             mv_u = current_pos_usd.get(tkr, 0.0)
+            if abs(sh) < 0.5 and abs(mv_u) < 100.0:
+                continue
             w = (mv_u / current_nav * 100.0) if abs(current_nav) > 1e-6 else 0.0
             m_info = get_market_meta(tkr)
             snap_rows.append({"代码": tkr, "市场": m_info["market"], "数量": sh, "权重": w})
@@ -1822,11 +1786,11 @@ _PERIODS = ["1月", "3月", "YTD", "1年", "ALL", "自定义"]
 c_p_left, c_p_right = st.columns([3.2, 2.0])
 with c_p_left:
     if hasattr(st, "pills"):
-        time_range = st.pills("观察区间", _PERIODS, default="ALL", label_visibility="collapsed")
+        time_range = st.pills("观察区间", _PERIODS, default="1月", label_visibility="collapsed")
         if not time_range:
-            time_range = "ALL"
+            time_range = "1月"
     else:
-        time_range = st.radio("观察区间", _PERIODS, index=4, horizontal=True, label_visibility="collapsed")
+        time_range = st.radio("观察区间", _PERIODS, index=0, horizontal=True, label_visibility="collapsed")
 
 ref_end_date = latest_dt.date()
 start_filter = st.session_state["sys_start_date"]
@@ -2163,7 +2127,7 @@ with tab2:
             unsafe_allow_html=True,
         )
 
-        vwap_map = calculate_vwap_cost_basis(df_tx_enriched, split_data=split_data, as_of_date=actual_end_ts)
+        vwap_map = calculate_vwap_cost_basis(df_tx_enriched, as_of_date=actual_end_ts)
         col_w, col_c = st.columns(2)
 
         with col_w:
@@ -2181,6 +2145,11 @@ with tab2:
                 C_EXP_CASH if r["Ticker"] == "CASH" else (C_EXP_LONG if r["Value"] >= 0 else C_EXP_SHORT)
                 for _, r in df_w.iterrows()
             ]
+            w_hover = [
+                f"<b>{r['Label']}</b> · {r['Market']}{r['Type']}<br>"
+                f"折合市值 {fmt_money(r['Value'])}<br>占净值 {r['Pct']:+.2f}%"
+                for _, r in df_w.iterrows()
+            ]
             fig_w = go.Figure(
                 go.Bar(
                     y=df_w["Label"],
@@ -2191,8 +2160,8 @@ with tab2:
                     textfont=dict(size=11, color=C_INK),
                     marker_color=w_colors,
                     marker_line_width=0,
-                    customdata=np.stack([df_w["Value"], df_w["Type"], df_w["Market"]], axis=1),
-                    hovertemplate="<b>%{y}</b> · %{customdata[2]}%{customdata[1]}<br>折合市值 $%{customdata[0]:,.0f}<br>占净值 %{x:+.2f}%<extra></extra>",
+                    hovertext=w_hover,
+                    hoverinfo="text",
                 )
             )
             max_w = float(df_w["Pct"].abs().max()) if not df_w.empty else 10.0
@@ -2366,6 +2335,12 @@ with tab3:
                 axis=1,
             )
             p_colors = [C_POS if x >= 0 else C_NEG for x in plot_pnl["总盈亏"]]
+            pnl_hover = [
+                f"<b>{r['标签']}</b> · {r['市场']}{r['类型']}<br>"
+                f"区间净贡献 {fmt_signed_money(r['总盈亏'])}<br>"
+                f"单票投入资本回报 {r['资本收益率%']:+.1f}%"
+                for _, r in plot_pnl.iterrows()
+            ]
             fig_pnl = go.Figure(
                 go.Bar(
                     y=plot_pnl["标签"],
@@ -2376,8 +2351,8 @@ with tab3:
                     text=[f"{fmt_signed_money(v)}  ({c:+.1f}%)" for v, c in zip(plot_pnl["总盈亏"], plot_pnl["贡献%"])],
                     textposition="outside",
                     textfont=dict(size=11.5, color=C_INK),
-                    customdata=np.stack([plot_pnl["资本收益率%"], plot_pnl["市场"], plot_pnl["类型"]], axis=1),
-                    hovertemplate="<b>%{y}</b> · %{customdata[1]}%{customdata[2]}<br>区间净贡献 $%{x:,.0f}<br>单票投入资本回报 %{customdata[0]:+.1f}%<extra></extra>",
+                    hovertext=pnl_hover,
+                    hoverinfo="text",
                 )
             )
             fig_pnl.add_vline(x=0, line_width=1, line_color=C_INK)
@@ -2465,8 +2440,8 @@ with tab4:
             return out
 
         styled_blotter = blotter_df.style.apply(_style_direction, subset=["方向"]).format({
-            "数量": "{:,.0f}",
-            "折合美元": "${:+,.0f}",
+            "数量": "{:,.2f}",
+            "折合美元": lambda v: fmt_signed_money(v, 0),
         })
         st.dataframe(
             styled_blotter,
