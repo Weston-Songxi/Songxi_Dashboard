@@ -336,18 +336,24 @@ def _clean_sheet_df(raw_df, cols):
     return df[valid_mask].reset_index(drop=True)
 
 
-def save_transaction(new_row_dict):
+def save_transactions_batch(rows_list):
     cols = ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]
+    if not rows_list:
+        return False
     try:
         current_df = _clean_sheet_df(conn.read(ttl=0), cols)
-        new_row_df = pd.DataFrame([{k: new_row_dict.get(k, "") for k in cols}])
-        updated_df = pd.concat([current_df, new_row_df], ignore_index=True)
+        new_rows_df = pd.DataFrame([{k: r.get(k, "") for k in cols} for r in rows_list])
+        updated_df = pd.concat([current_df, new_rows_df], ignore_index=True)
         conn.update(data=updated_df)
         load_data.clear()
         return True
     except Exception as e:
         st.error(f"写入失败: {e}")
         return False
+
+
+def save_transaction(new_row_dict):
+    return save_transactions_batch([new_row_dict])
 
 
 def delete_last_transaction():
@@ -1018,15 +1024,26 @@ with st.sidebar:
         current_holdings = {}
         current_pos_usd = {}
 
+    open_book = []
     if current_holdings:
+        latest_local_px_map = latest_snap.get("pos_local_px", {}) if not df_nav_full.empty and daily_snapshots else {}
         snap_rows = []
         for tkr, sh in current_holdings.items():
-            mv_u = current_pos_usd.get(tkr, 0.0)
+            mv_u = float(current_pos_usd.get(tkr, 0.0))
             if abs(sh) < 0.5 and abs(mv_u) < 100.0:
                 continue
             w = (mv_u / current_nav * 100.0) if abs(current_nav) > 1e-6 else 0.0
             m_info = get_market_meta(tkr)
+            open_book.append({
+                "Ticker": tkr,
+                "Shares": float(sh),
+                "MV_USD": mv_u,
+                "Weight": w,
+                "LastLocalPx": float(latest_local_px_map.get(tkr, 0.0)),
+                "Meta": m_info,
+            })
             snap_rows.append({"代码": tkr, "市场": m_info["market"], "数量": sh, "权重": w})
+        open_book.sort(key=lambda x: abs(x["Weight"]), reverse=True)
         if snap_rows:
             snap_df = pd.DataFrame(snap_rows)
             snap_df = snap_df.assign(_a=snap_df["权重"].abs()).sort_values("_a", ascending=False).drop(columns="_a")
@@ -1059,203 +1076,339 @@ with st.sidebar:
                     st.error("口令不正确")
 
     if desk_unlocked:
-        st.markdown(
-            '<div style="font-size:0.74rem;font-weight:600;letter-spacing:0.06em;color:#57554F;margin:10px 0 6px 0;text-transform:uppercase;">新交易指令 (Order Ticket)</div>',
-            unsafe_allow_html=True,
+        desk_mode = st.radio(
+            "交易台模式",
+            ["常规下单", "一键清仓 (平多/平空)"],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="_sx_desk_mode",
         )
-        with st.container(border=True):
-            tx_action_label = st.selectbox(
-                "指令类型",
-                [
-                    "BUY · 买入 / 平空",
-                    "SELL · 卖出 / 做空",
-                    "DEPOSIT · 资金转入 ($)",
-                    "WITHDRAW · 资金转出 ($)",
-                ],
+
+        if desk_mode == "一键清仓 (平多/平空)":
+            st.markdown(
+                '<div style="font-size:0.74rem;font-weight:600;letter-spacing:0.06em;color:#57554F;margin:6px 0 6px 0;text-transform:uppercase;">快速清仓 · 自动带入精确股数</div>',
+                unsafe_allow_html=True,
             )
-            is_cash_op = ("DEPOSIT" in tx_action_label) or ("WITHDRAW" in tx_action_label)
-            tx_action_code = (
-                "DEPOSIT" if "DEPOSIT" in tx_action_label
-                else ("WITHDRAW" if "WITHDRAW" in tx_action_label else ("BUY" if "BUY" in tx_action_label else "SELL"))
-            )
-
-            if not is_cash_op:
-                mkt_choice = st.radio(
-                    "交易市场",
-                    ["自动识别", "美股 US", "港股 HK", "A股 CN"],
-                    horizontal=True,
-                    label_visibility="collapsed",
-                )
-                hint_map = {"自动识别": "AUTO", "美股 US": "US", "港股 HK": "HK", "A股 CN": "CN"}
-                mkt_hint = hint_map[mkt_choice]
-            else:
-                mkt_hint = "AUTO"
-
-            c_d, c_t = st.columns([1.05, 1.15])
-            with c_d:
-                tx_date = st.date_input("交易日期", date.today())
-            with c_t:
-                raw_ticker = st.text_input(
-                    "证券代码",
-                    value="",
-                    placeholder="NVDA / 0700 / 300308",
-                    disabled=is_cash_op,
-                )
-
-            tx_ticker = "CASH" if is_cash_op else normalize_ticker(raw_ticker, mkt_hint)
-            meta = get_market_meta(tx_ticker)
-            ccy = meta["ccy"]
-            sym = meta["sym"]
-            fx_per_usd = float(spot_fx.get(ccy, 1.0))
-            fx_to_usd_now = 1.0 / fx_per_usd if fx_per_usd > 0 else 1.0
-
-            fetched_px = 0.0
-            px_src = ""
-            if tx_ticker and tx_ticker != "CASH":
-                fetched_px, px_src = get_anytime_price(tx_ticker)
-                fx_txt = "" if ccy == "USD" else f" · 汇率 {fx_per_usd:.2f}"
-                px_txt = f"{sym}{fetched_px:,.2f} ({px_src})" if fetched_px > 0 else "未取到自动行情，可直接手填"
-                st.markdown(
-                    f'<div class="sx-mkt-badge"><span class="sx-tag {meta["tag_cls"]}">{meta["market"]}</span>'
-                    f'<span><b>{tx_ticker}</b> · {ccy}{fx_txt}<br><span style="color:#6E6B63;font-size:0.72rem;">参考价: {px_txt}</span></span></div>',
-                    unsafe_allow_html=True,
-                )
-
-            order_sig = f"{tx_action_code}|{tx_ticker}"
-            if st.session_state.get("_last_order_sig") != order_sig:
-                st.session_state["_last_order_sig"] = order_sig
-                st.session_state["order_tx_price"] = 1.0 if is_cash_op else float(round(fetched_px, 4) if fetched_px > 0 else 0.0)
-
-            if is_cash_op:
-                tx_price = 1.0
-                cash_amt = st.number_input("资金金额 (USD $)", min_value=0.0, value=100000.0, step=10000.0)
-                final_shares = -abs(cash_amt) if tx_action_code == "WITHDRAW" else abs(cash_amt)
-            else:
-                tx_price = st.number_input(
-                    f"成交价格 ({ccy} {sym})",
-                    min_value=0.0,
-                    step=0.1,
-                    format="%.3f" if mkt_hint == "HK" or meta["market"] == "HK" else "%.2f",
-                    key="order_tx_price",
-                    help="使用标的原生交易币种录入（美股 USD / 港股 HKD / A股 CNY），系统自动按汇率折算美元净值与现金",
-                )
-                input_mode = st.radio("下单方式", ["按股数", "按净值权重 %"], horizontal=True)
-                if input_mode == "按股数":
-                    default_lot = 100.0
-                    tx_shares_in = st.number_input("成交股数", min_value=0.0, value=default_lot, step=100.0 if meta["market"] in ("HK", "CN") else 10.0)
-                    est_usd = tx_shares_in * tx_price * fx_to_usd_now
-                    est_w = (est_usd / current_nav * 100.0) if current_nav > 0 else 0.0
-                    if tx_price > 0 and tx_shares_in > 0:
-                        st.caption(f"折合美元约 {fmt_money(est_usd)} · 占当前净值 {est_w:.2f}%")
-                else:
-                    tx_pct = st.number_input("目标调仓净值权重 (%)", min_value=0.0, max_value=200.0, value=5.0, step=0.5)
-                    round_lot = False
-                    if meta["market"] in ("HK", "CN"):
-                        round_lot = st.checkbox("按 100 股整手取整", value=False)
-                    if tx_price > 0 and current_nav > 0:
-                        target_usd = current_nav * (tx_pct / 100.0)
-                        target_local = target_usd * fx_per_usd
-                        raw_sh = target_local / tx_price
-                        tx_shares_in = float(round(raw_sh / 100.0) * 100.0) if round_lot else float(round(raw_sh, 2))
-                        if round_lot and tx_shares_in == 0 and raw_sh > 0:
-                            tx_shares_in = 100.0
-                        actual_usd = tx_shares_in * tx_price * fx_to_usd_now
-                        st.caption(f"折算数量: {tx_shares_in:,.2f} 股 · 约 {sym}{tx_shares_in*tx_price:,.0f} ({fmt_money(actual_usd)})")
-                    else:
-                        tx_shares_in = 0.0
-                        if current_nav <= 0:
-                            st.caption("请先录入初始本金 (DEPOSIT) 后再使用权重下单")
-                        elif tx_price <= 0:
-                            st.caption("请输入大于 0 的成交价格以计算股数")
-
-                final_shares = -abs(tx_shares_in) if tx_action_code == "SELL" else abs(tx_shares_in)
-
-            tx_reason = st.text_area(
-                "交易逻辑 / 备注",
-                height=64,
-                placeholder="核心催化剂、估值位置、预期差或风控止损依据...",
-            )
-
-            if st.button("生成交易预检", use_container_width=True, type="primary"):
-                if not is_cash_op and not tx_ticker:
-                    st.error("请输入有效的证券代码（如 NVDA、0700、300308）")
-                elif abs(final_shares) <= 0:
-                    st.error("交易数量或金额必须大于 0")
-                elif not is_cash_op and tx_price <= 0:
-                    st.error("请输入大于 0 的成交价格")
-                else:
-                    st.session_state["show_preview"] = True
-                    st.session_state["temp_trade"] = {
-                        "Date": tx_date.strftime("%Y-%m-%d"),
-                        "Ticker": tx_ticker,
-                        "Action": tx_action_code,
-                        "Shares": float(final_shares),
-                        "Price": float(1.0 if is_cash_op else tx_price),
-                        "Reason": tx_reason.strip(),
-                        "_meta": meta,
-                        "_fx_to_usd": fx_to_usd_now,
-                    }
-
-        if st.session_state.get("show_preview") and st.session_state.get("temp_trade"):
-            t = st.session_state["temp_trade"]
-            t_meta = t["_meta"]
-            t_fx = t["_fx_to_usd"]
             with st.container(border=True):
-                st.markdown("**交易指令预检 (Pre-Trade Check)**")
-                op_map = {"BUY": "买入 / 平空", "SELL": "卖出 / 做空", "DEPOSIT": "资金转入", "WITHDRAW": "资金转出"}
-                st.caption(f"{t['Date']}  ·  {t['Ticker']} ({t_meta['market_cn']})  ·  {op_map.get(t['Action'], t['Action'])}")
-
-                if t["Ticker"] == "CASH":
-                    old_cash = current_cash_balance
-                    new_cash = old_cash + t["Shares"]
-                    new_nav = current_nav + t["Shares"]
-                    old_w = (old_cash / current_nav * 100.0) if current_nav > 0 else 0.0
-                    new_w = (new_cash / new_nav * 100.0) if new_nav > 0 else 0.0
-                    preview_df = pd.DataFrame({
-                        "指标": ["美元现金", "组合净资产", "现金占比"],
-                        "交易前": [fmt_money(old_cash), fmt_money(current_nav), f"{old_w:.1f}%"],
-                        "交易后": [fmt_money(new_cash), fmt_money(new_nav), f"{new_w:.1f}%"],
-                    })
+                if not open_book:
+                    st.info("当前暂无在途多头或空头持仓。")
                 else:
-                    old_sh = float(current_holdings.get(t["Ticker"], 0.0))
-                    new_sh = old_sh + t["Shares"]
-                    trade_usd = t["Shares"] * t["Price"] * t_fx
-                    old_mv_usd = float(current_pos_usd.get(t["Ticker"], old_sh * t["Price"] * t_fx))
-                    new_mv_usd = new_sh * t["Price"] * t_fx
-                    new_cash = current_cash_balance - trade_usd
-                    denom = current_nav if abs(current_nav) > 1e-6 else abs(new_mv_usd)
-                    old_w = (old_mv_usd / denom * 100.0) if denom > 0 else 0.0
-                    new_w = (new_mv_usd / denom * 100.0) if denom > 0 else 0.0
-                    preview_df = pd.DataFrame({
-                        "指标": ["持仓股数", f"原币金额 ({t_meta['ccy']})", "折合美元", "占净值权重", "交易后现金"],
-                        "交易前": [
-                            f"{old_sh:,.0f}",
-                            fmt_money(old_sh * t["Price"], 0, t_meta["sym"]),
-                            fmt_money(old_mv_usd),
-                            f"{old_w:+.1f}%",
-                            fmt_money(current_cash_balance),
-                        ],
-                        "交易后": [
-                            f"{new_sh:,.0f}",
-                            fmt_money(new_sh * t["Price"], 0, t_meta["sym"]),
-                            fmt_money(new_mv_usd),
-                            f"{new_w:+.1f}%",
-                            fmt_money(new_cash),
-                        ],
-                    })
+                    close_date = st.date_input("清仓日期", date.today(), key="_close_date_in")
+                    valid_close_tkrs = [p["Ticker"] for p in open_book]
+                    book_map = {p["Ticker"]: p for p in open_book}
 
-                st.dataframe(preview_df, hide_index=True, use_container_width=True)
-                b1, b2 = st.columns(2)
-                if b1.button("确认提交", use_container_width=True, type="primary"):
-                    row_to_save = {k: t[k] for k in ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]}
-                    if save_transaction(row_to_save):
+                    if st.session_state.pop("_reset_close_sel", False) or ("_close_sel_tkrs" not in st.session_state):
+                        st.session_state["_close_sel_tkrs"] = []
+                    else:
+                        st.session_state["_close_sel_tkrs"] = [
+                            x for x in st.session_state["_close_sel_tkrs"] if x in valid_close_tkrs
+                        ]
+
+                    st.caption("快捷勾选在途仓位（亦可下方手动点选单只或多只）：")
+                    qb1, qb2, qb3, qb4 = st.columns(4)
+                    if qb1.button("全选", use_container_width=True, key="_qb_all"):
+                        st.session_state["_close_sel_tkrs"] = list(valid_close_tkrs)
+                    if qb2.button("全平多", use_container_width=True, key="_qb_long"):
+                        st.session_state["_close_sel_tkrs"] = [p["Ticker"] for p in open_book if p["Shares"] > 0]
+                    if qb3.button("全平空", use_container_width=True, key="_qb_short"):
+                        st.session_state["_close_sel_tkrs"] = [p["Ticker"] for p in open_book if p["Shares"] < 0]
+                    if qb4.button("清空", use_container_width=True, key="_qb_none"):
+                        st.session_state["_close_sel_tkrs"] = []
+
+                    def _fmt_close_opt(tkr_opt: str) -> str:
+                        item = book_map[tkr_opt]
+                        sh_v = item["Shares"]
+                        act_tag = "平多" if sh_v > 0 else "平空"
+                        return f"{tkr_opt} · {act_tag} ({abs(sh_v):,.2f}股 | {item['Weight']:+.1f}%)"
+
+                    sel_close_tkrs = st.multiselect(
+                        "选择清仓标的（可单选或多选）",
+                        options=valid_close_tkrs,
+                        format_func=_fmt_close_opt,
+                        placeholder="点击选择一只或多只持仓股票...",
+                        key="_close_sel_tkrs",
+                    )
+
+                    if sel_close_tkrs:
+                        init_rows = []
+                        exact_sh_lookup = {}
+                        for tkr_c in sel_close_tkrs:
+                            b_item = book_map[tkr_c]
+                            sh_held = b_item["Shares"]
+                            m_c = b_item["Meta"]
+                            live_p, _ = get_anytime_price(tkr_c)
+                            ref_p = live_p if live_p > 0 else b_item["LastLocalPx"]
+                            close_sh = -sh_held
+                            exact_sh_lookup[tkr_c] = close_sh
+                            init_rows.append({
+                                "代码": tkr_c,
+                                "操作": "平多 SELL" if sh_held > 0 else "平空 BUY",
+                                "清仓股数": round(close_sh, 2),
+                                "成交价": float(round(ref_p, 3 if m_c["market"] == "HK" else 2)),
+                                "币种": m_c["ccy"],
+                            })
+
+                        ed_key = "_close_ed_" + "_".join(sorted(sel_close_tkrs))
+                        st.caption("可直接双击修改表内「成交价」（股数已按账面精确持仓自动锁定）：")
+                        edited_close_df = st.data_editor(
+                            pd.DataFrame(init_rows),
+                            hide_index=True,
+                            use_container_width=True,
+                            disabled=["代码", "操作", "清仓股数", "币种"],
+                            column_config={
+                                "代码": st.column_config.TextColumn("代码", width="small"),
+                                "操作": st.column_config.TextColumn("方向", width="small"),
+                                "清仓股数": st.column_config.NumberColumn("清仓股数", format="%+.2f"),
+                                "成交价": st.column_config.NumberColumn("成交价(原币)", min_value=0.0, format="%.2f"),
+                                "币种": st.column_config.TextColumn("币种", width="small"),
+                            },
+                            key=ed_key,
+                        )
+
+                        net_cash_delta = 0.0
+                        invalid_px_tkrs = []
+                        batch_payload = []
+                        close_note = st.text_input(
+                            "清仓备注 (可选)",
+                            value="",
+                            placeholder="如：止盈平多 / 止损平空 / 组合换仓...",
+                            key="_close_reason_in",
+                        )
+
+                        for _, erow in edited_close_df.iterrows():
+                            t_c = str(erow["代码"])
+                            px_c = float(erow["成交价"]) if pd.notna(erow["成交价"]) else 0.0
+                            if px_c <= 0:
+                                invalid_px_tkrs.append(t_c)
+                            sh_close_exact = exact_sh_lookup[t_c]
+                            ccy_c = book_map[t_c]["Meta"]["ccy"]
+                            fx_per_u = float(spot_fx.get(ccy_c, 1.0))
+                            fx_m_c = 1.0 / fx_per_u if fx_per_u > 0 else 1.0
+                            cash_chg = (-sh_close_exact) * px_c * fx_m_c
+                            net_cash_delta += cash_chg
+                            is_closing_long = sh_close_exact < 0
+                            default_tag = "平多清仓" if is_closing_long else "平空清仓"
+                            batch_payload.append({
+                                "Date": close_date.strftime("%Y-%m-%d"),
+                                "Ticker": t_c,
+                                "Action": "SELL" if is_closing_long else "BUY",
+                                "Shares": float(sh_close_exact),
+                                "Price": float(px_c),
+                                "Reason": close_note.strip() if close_note.strip() else default_tag,
+                            })
+
+                        new_cash_after = current_cash_balance + net_cash_delta
+                        new_cash_w = (new_cash_after / current_nav * 100.0) if abs(current_nav) > 1e-6 else 0.0
+                        st.caption(
+                            f"预计净现金变动: {fmt_signed_money(net_cash_delta)} · 清仓后现金: {fmt_money(new_cash_after)} ({new_cash_w:+.1f}%)"
+                        )
+
+                        if st.button(f"确认一键清仓 ({len(sel_close_tkrs)} 只标的)", use_container_width=True, type="primary"):
+                            if invalid_px_tkrs:
+                                st.error("请为以下标的填写大于 0 的成交价：" + "、".join(invalid_px_tkrs))
+                            else:
+                                if save_transactions_batch(batch_payload):
+                                    st.session_state["_reset_close_sel"] = True
+                                    st.rerun()
+
+        else:
+            st.markdown(
+                '<div style="font-size:0.74rem;font-weight:600;letter-spacing:0.06em;color:#57554F;margin:6px 0 6px 0;text-transform:uppercase;">新交易指令 (Order Ticket)</div>',
+                unsafe_allow_html=True,
+            )
+            with st.container(border=True):
+                tx_action_label = st.selectbox(
+                    "指令类型",
+                    [
+                        "BUY · 买入 / 平空",
+                        "SELL · 卖出 / 做空",
+                        "DEPOSIT · 资金转入 ($)",
+                        "WITHDRAW · 资金转出 ($)",
+                    ],
+                )
+                is_cash_op = ("DEPOSIT" in tx_action_label) or ("WITHDRAW" in tx_action_label)
+                tx_action_code = (
+                    "DEPOSIT" if "DEPOSIT" in tx_action_label
+                    else ("WITHDRAW" if "WITHDRAW" in tx_action_label else ("BUY" if "BUY" in tx_action_label else "SELL"))
+                )
+
+                if not is_cash_op:
+                    mkt_choice = st.radio(
+                        "交易市场",
+                        ["自动识别", "美股 US", "港股 HK", "A股 CN"],
+                        horizontal=True,
+                        label_visibility="collapsed",
+                    )
+                    hint_map = {"自动识别": "AUTO", "美股 US": "US", "港股 HK": "HK", "A股 CN": "CN"}
+                    mkt_hint = hint_map[mkt_choice]
+                else:
+                    mkt_hint = "AUTO"
+
+                c_d, c_t = st.columns([1.05, 1.15])
+                with c_d:
+                    tx_date = st.date_input("交易日期", date.today())
+                with c_t:
+                    raw_ticker = st.text_input(
+                        "证券代码",
+                        value="",
+                        placeholder="NVDA / 0700 / 300308",
+                        disabled=is_cash_op,
+                    )
+
+                tx_ticker = "CASH" if is_cash_op else normalize_ticker(raw_ticker, mkt_hint)
+                meta = get_market_meta(tx_ticker)
+                ccy = meta["ccy"]
+                sym = meta["sym"]
+                fx_per_usd = float(spot_fx.get(ccy, 1.0))
+                fx_to_usd_now = 1.0 / fx_per_usd if fx_per_usd > 0 else 1.0
+
+                fetched_px = 0.0
+                px_src = ""
+                if tx_ticker and tx_ticker != "CASH":
+                    fetched_px, px_src = get_anytime_price(tx_ticker)
+                    fx_txt = "" if ccy == "USD" else f" · 汇率 {fx_per_usd:.2f}"
+                    px_txt = f"{sym}{fetched_px:,.2f} ({px_src})" if fetched_px > 0 else "未取到自动行情，可直接手填"
+                    st.markdown(
+                        f'<div class="sx-mkt-badge"><span class="sx-tag {meta["tag_cls"]}">{meta["market"]}</span>'
+                        f'<span><b>{tx_ticker}</b> · {ccy}{fx_txt}<br><span style="color:#6E6B63;font-size:0.72rem;">参考价: {px_txt}</span></span></div>',
+                        unsafe_allow_html=True,
+                    )
+
+                order_sig = f"{tx_action_code}|{tx_ticker}"
+                if st.session_state.get("_last_order_sig") != order_sig:
+                    st.session_state["_last_order_sig"] = order_sig
+                    st.session_state["order_tx_price"] = 1.0 if is_cash_op else float(round(fetched_px, 4) if fetched_px > 0 else 0.0)
+
+                if is_cash_op:
+                    tx_price = 1.0
+                    cash_amt = st.number_input("资金金额 (USD $)", min_value=0.0, value=100000.0, step=10000.0)
+                    final_shares = -abs(cash_amt) if tx_action_code == "WITHDRAW" else abs(cash_amt)
+                else:
+                    tx_price = st.number_input(
+                        f"成交价格 ({ccy} {sym})",
+                        min_value=0.0,
+                        step=0.1,
+                        format="%.3f" if mkt_hint == "HK" or meta["market"] == "HK" else "%.2f",
+                        key="order_tx_price",
+                        help="使用标的原生交易币种录入（美股 USD / 港股 HKD / A股 CNY），系统自动按汇率折算美元净值与现金",
+                    )
+                    input_mode = st.radio("下单方式", ["按股数", "按净值权重 %"], horizontal=True)
+                    if input_mode == "按股数":
+                        default_lot = 100.0
+                        tx_shares_in = st.number_input("成交股数", min_value=0.0, value=default_lot, step=100.0 if meta["market"] in ("HK", "CN") else 10.0)
+                        est_usd = tx_shares_in * tx_price * fx_to_usd_now
+                        est_w = (est_usd / current_nav * 100.0) if current_nav > 0 else 0.0
+                        if tx_price > 0 and tx_shares_in > 0:
+                            st.caption(f"折合美元约 {fmt_money(est_usd)} · 占当前净值 {est_w:.2f}%")
+                    else:
+                        tx_pct = st.number_input("目标调仓净值权重 (%)", min_value=0.0, max_value=200.0, value=5.0, step=0.5)
+                        round_lot = False
+                        if meta["market"] in ("HK", "CN"):
+                            round_lot = st.checkbox("按 100 股整手取整", value=False)
+                        if tx_price > 0 and current_nav > 0:
+                            target_usd = current_nav * (tx_pct / 100.0)
+                            target_local = target_usd * fx_per_usd
+                            raw_sh = target_local / tx_price
+                            tx_shares_in = float(round(raw_sh / 100.0) * 100.0) if round_lot else float(round(raw_sh, 2))
+                            if round_lot and tx_shares_in == 0 and raw_sh > 0:
+                                tx_shares_in = 100.0
+                            actual_usd = tx_shares_in * tx_price * fx_to_usd_now
+                            st.caption(f"折算数量: {tx_shares_in:,.2f} 股 · 约 {sym}{tx_shares_in*tx_price:,.0f} ({fmt_money(actual_usd)})")
+                        else:
+                            tx_shares_in = 0.0
+                            if current_nav <= 0:
+                                st.caption("请先录入初始本金 (DEPOSIT) 后再使用权重下单")
+                            elif tx_price <= 0:
+                                st.caption("请输入大于 0 的成交价格以计算股数")
+
+                    final_shares = -abs(tx_shares_in) if tx_action_code == "SELL" else abs(tx_shares_in)
+
+                tx_reason = st.text_area(
+                    "交易逻辑 / 备注",
+                    height=64,
+                    placeholder="核心催化剂、估值位置、预期差或风控止损依据...",
+                )
+
+                if st.button("生成交易预检", use_container_width=True, type="primary"):
+                    if not is_cash_op and not tx_ticker:
+                        st.error("请输入有效的证券代码（如 NVDA、0700、300308）")
+                    elif abs(final_shares) <= 0:
+                        st.error("交易数量或金额必须大于 0")
+                    elif not is_cash_op and tx_price <= 0:
+                        st.error("请输入大于 0 的成交价格")
+                    else:
+                        st.session_state["show_preview"] = True
+                        st.session_state["temp_trade"] = {
+                            "Date": tx_date.strftime("%Y-%m-%d"),
+                            "Ticker": tx_ticker,
+                            "Action": tx_action_code,
+                            "Shares": float(final_shares),
+                            "Price": float(1.0 if is_cash_op else tx_price),
+                            "Reason": tx_reason.strip(),
+                            "_meta": meta,
+                            "_fx_to_usd": fx_to_usd_now,
+                        }
+
+            if st.session_state.get("show_preview") and st.session_state.get("temp_trade"):
+                t = st.session_state["temp_trade"]
+                t_meta = t["_meta"]
+                t_fx = t["_fx_to_usd"]
+                with st.container(border=True):
+                    st.markdown("**交易指令预检 (Pre-Trade Check)**")
+                    op_map = {"BUY": "买入 / 平空", "SELL": "卖出 / 做空", "DEPOSIT": "资金转入", "WITHDRAW": "资金转出"}
+                    st.caption(f"{t['Date']}  ·  {t['Ticker']} ({t_meta['market_cn']})  ·  {op_map.get(t['Action'], t['Action'])}")
+
+                    if t["Ticker"] == "CASH":
+                        old_cash = current_cash_balance
+                        new_cash = old_cash + t["Shares"]
+                        new_nav = current_nav + t["Shares"]
+                        old_w = (old_cash / current_nav * 100.0) if current_nav > 0 else 0.0
+                        new_w = (new_cash / new_nav * 100.0) if new_nav > 0 else 0.0
+                        preview_df = pd.DataFrame({
+                            "指标": ["美元现金", "组合净资产", "现金占比"],
+                            "交易前": [fmt_money(old_cash), fmt_money(current_nav), f"{old_w:.1f}%"],
+                            "交易后": [fmt_money(new_cash), fmt_money(new_nav), f"{new_w:.1f}%"],
+                        })
+                    else:
+                        old_sh = float(current_holdings.get(t["Ticker"], 0.0))
+                        new_sh = old_sh + t["Shares"]
+                        trade_usd = t["Shares"] * t["Price"] * t_fx
+                        old_mv_usd = float(current_pos_usd.get(t["Ticker"], old_sh * t["Price"] * t_fx))
+                        new_mv_usd = new_sh * t["Price"] * t_fx
+                        new_cash = current_cash_balance - trade_usd
+                        denom = current_nav if abs(current_nav) > 1e-6 else abs(new_mv_usd)
+                        old_w = (old_mv_usd / denom * 100.0) if denom > 0 else 0.0
+                        new_w = (new_mv_usd / denom * 100.0) if denom > 0 else 0.0
+                        preview_df = pd.DataFrame({
+                            "指标": ["持仓股数", f"原币金额 ({t_meta['ccy']})", "折合美元", "占净值权重", "交易后现金"],
+                            "交易前": [
+                                f"{old_sh:,.0f}",
+                                fmt_money(old_sh * t["Price"], 0, t_meta["sym"]),
+                                fmt_money(old_mv_usd),
+                                f"{old_w:+.1f}%",
+                                fmt_money(current_cash_balance),
+                            ],
+                            "交易后": [
+                                f"{new_sh:,.0f}",
+                                fmt_money(new_sh * t["Price"], 0, t_meta["sym"]),
+                                fmt_money(new_mv_usd),
+                                f"{new_w:+.1f}%",
+                                fmt_money(new_cash),
+                            ],
+                        })
+
+                    st.dataframe(preview_df, hide_index=True, use_container_width=True)
+                    b1, b2 = st.columns(2)
+                    if b1.button("确认提交", use_container_width=True, type="primary"):
+                        row_to_save = {k: t[k] for k in ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]}
+                        if save_transaction(row_to_save):
+                            st.session_state["show_preview"] = False
+                            st.session_state.pop("temp_trade", None)
+                            st.rerun()
+                    if b2.button("取消", use_container_width=True):
                         st.session_state["show_preview"] = False
                         st.session_state.pop("temp_trade", None)
                         st.rerun()
-                if b2.button("取消", use_container_width=True):
-                    st.session_state["show_preview"] = False
-                    st.session_state.pop("temp_trade", None)
-                    st.rerun()
 
     st.divider()
     with st.expander("数据备份与安全维护", expanded=False):
@@ -1270,6 +1423,8 @@ with st.sidebar:
             )
 
             if desk_unlocked:
+                if st.session_state.pop("_reset_undo_chk", False):
+                    st.session_state["_confirm_undo_last"] = False
                 last_r = df_trans.iloc[-1]
                 st.caption(
                     f"最近一笔: {last_r['Date'].strftime('%Y-%m-%d')} · {last_r['Ticker']} · {last_r['Action']} · {last_r['Shares']:,.2f}"
@@ -1277,7 +1432,7 @@ with st.sidebar:
                 undo_ok = st.checkbox("确认撤销最近一笔流水", key="_confirm_undo_last")
                 if st.button("撤销最近一笔", disabled=not undo_ok, use_container_width=True):
                     if delete_last_transaction():
-                        st.session_state["_confirm_undo_last"] = False
+                        st.session_state["_reset_undo_chk"] = True
                         st.rerun()
 
         st.markdown("---")
