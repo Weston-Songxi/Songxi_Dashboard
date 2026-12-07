@@ -142,6 +142,12 @@ header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !importan
 .sx-w-track { width: 52px; height: 5px; border-radius: 999px; background: #F0EDE4; overflow: hidden; display: inline-block; flex-shrink: 0; }
 .sx-w-fill { height: 100%; border-radius: 999px; }
 .sx-thesis { font-family: Inter, "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", serif; color: #4A4842; font-size: 0.87rem; line-height: 1.52; letter-spacing: 0.015em; min-width: 180px; max-width: 370px; white-space: normal; word-break: break-word; }
+.sx-edit-banner { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; background: #F6F5F0; border: 1px solid #E2DFD5; border-left: 3px solid #141413; border-radius: 9px; padding: 9px 14px; margin: 6px 0 12px 0; }
+.sx-edit-banner-t { font-family: "Newsreader", "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", Georgia, serif; font-size: 0.96rem; font-weight: 600; color: #141413; }
+.sx-edit-banner-s { font-size: 0.74rem; color: #6E6B63; }
+.sx-hold-ed-meta { padding: 3px 0 2px 0; display: flex; flex-direction: column; gap: 5px; }
+.sx-hold-ed-sub { font-size: 0.73rem; color: #6E6B63; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.sx-hold-ed-div { height: 1px; background: #F1EFE8; margin: 4px 0 8px 0; }
 /* 侧边栏行情卡、回执单与清仓摘要 */
 .sx-mkt-badge { display: flex; flex-direction: column; gap: 4px; padding: 8px 11px; border-radius: 9px; font-size: 0.75rem; margin: 2px 0 8px 0; border: 1px solid #E2DFD5; background: #F4F2EC; color: #262522; font-variant-numeric: tabular-nums; }
 .sx-mkt-pos { padding-top: 4px; border-top: 1px dashed #DFDCD2; font-size: 0.72rem; color: #57554F; }
@@ -560,34 +566,6 @@ def _get_configured_pin() -> str:
         return ""
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def load_data():
-    cols = ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]
-    try:
-        df = conn.read(ttl=600)
-        if df is None or len(df) == 0:
-            return pd.DataFrame(columns=cols)
-        for c in cols:
-            if c not in df.columns:
-                df[c] = "" if c in ("Ticker", "Action", "Reason") else 0.0
-        df = df[cols].copy()
-        df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
-        df = df.dropna(subset=["Date"])
-        df["Shares"] = pd.to_numeric(df["Shares"], errors="coerce").fillna(0.0)
-        df["Price"] = pd.to_numeric(df["Price"], errors="coerce").fillna(0.0)
-        df["Action"] = df["Action"].astype(str).str.upper().str.strip()
-        df["Ticker"] = df["Ticker"].apply(lambda x: normalize_ticker(x, "AUTO"))
-        df["Reason"] = df["Reason"].fillna("").astype(str)
-        df = df[df["Ticker"] != ""].reset_index(drop=True)
-        return df
-    except Exception as e:
-        if "429" in str(e):
-            st.warning("行情或表格接口触发限流，已回退至最近缓存。")
-        else:
-            st.error(f"数据读取异常: {e}")
-        return pd.DataFrame(columns=cols)
-
-
 def _clean_sheet_df(raw_df, cols):
     if raw_df is None or not isinstance(raw_df, pd.DataFrame) or raw_df.empty:
         return pd.DataFrame(columns=cols)
@@ -595,13 +573,76 @@ def _clean_sheet_df(raw_df, cols):
     for c in cols:
         if c not in df.columns:
             df[c] = "" if c in ("Ticker", "Action", "Reason") else 0.0
-    df = df[cols]
-    valid_mask = (
-        df["Ticker"].notna()
-        & (df["Ticker"].astype(str).str.strip() != "")
-        & (df["Ticker"].astype(str).str.lower() != "nan")
-    )
-    return df[valid_mask].reset_index(drop=True)
+    df = df[cols].copy()
+    dt_parsed = pd.to_datetime(df["Date"], errors="coerce")
+    tkr_norm = df["Ticker"].apply(lambda x: normalize_ticker(x, "AUTO"))
+    valid_mask = dt_parsed.notna() & (tkr_norm != "")
+    df = df.loc[valid_mask].copy().reset_index(drop=True)
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df["Date"] = dt_parsed.loc[valid_mask].dt.strftime("%Y-%m-%d").values
+    df["Ticker"] = tkr_norm.loc[valid_mask].values
+    df["Action"] = df["Action"].astype(str).str.upper().str.strip()
+    df["Shares"] = pd.to_numeric(df["Shares"], errors="coerce").fillna(0.0)
+    df["Price"] = pd.to_numeric(df["Price"], errors="coerce").fillna(0.0)
+    rsn_raw = df["Reason"]
+    rsn_clean = rsn_raw.where(rsn_raw.notna(), "").astype(str)
+    df["Reason"] = rsn_clean.apply(lambda s: "" if s.strip().lower() == "nan" else s)
+    return df
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def load_data():
+    cols = ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]
+    try:
+        df = _clean_sheet_df(conn.read(ttl=600), cols)
+        if df.empty:
+            return pd.DataFrame(columns=cols + ["_row_id"])
+        df["_row_id"] = np.arange(len(df), dtype=int)
+        df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+        return df
+    except Exception as e:
+        if "429" in str(e):
+            st.warning("行情或表格接口触发限流，已回退至最近缓存。")
+        else:
+            st.error(f"数据读取异常: {e}")
+        return pd.DataFrame(columns=cols + ["_row_id"])
+
+
+def apply_ledger_edits(updates_by_rid: dict, delete_rids: set, expected_meta: dict):
+    cols = ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]
+    if not updates_by_rid and not delete_rids:
+        return True, "noop"
+    try:
+        current_df = _clean_sheet_df(conn.read(ttl=0), cols)
+        target_rids = set(updates_by_rid.keys()) | set(delete_rids)
+        for rid in target_rids:
+            if rid < 0 or rid >= len(current_df):
+                load_data.clear()
+                return False, "检测到云端账本行数已变更，已自动同步最新数据，请重新确认修改。"
+            exp = expected_meta.get(rid)
+            if exp:
+                cur_tkr = str(current_df.at[rid, "Ticker"])
+                cur_dt = str(current_df.at[rid, "Date"])
+                if cur_tkr != exp["Ticker"] or cur_dt != exp["Date"]:
+                    load_data.clear()
+                    return False, "检测到云端账本在其他页面有更新，已自动刷新最新数据，请重新修改。"
+
+        for rid, patch in updates_by_rid.items():
+            if rid in delete_rids:
+                continue
+            for col_k, col_v in patch.items():
+                if col_k in cols:
+                    current_df.at[rid, col_k] = col_v
+
+        if delete_rids:
+            current_df = current_df.drop(index=list(delete_rids)).reset_index(drop=True)
+
+        conn.update(data=current_df[cols])
+        load_data.clear()
+        return True, "ok"
+    except Exception as e:
+        return False, f"云端账本更新失败: {e}"
 
 
 def save_transactions_batch(rows_list):
@@ -1458,6 +1499,157 @@ def render_blotter_html_table(display_df: pd.DataFrame) -> str:
     return "".join(parts)
 
 
+def resolve_holdings_thesis_targets(df_tx_enriched: pd.DataFrame, as_of_ts):
+    latest_reason_map = {}
+    campaign_map = {}
+    if df_tx_enriched is None or df_tx_enriched.empty:
+        return latest_reason_map, campaign_map
+
+    sub = df_tx_enriched[
+        (df_tx_enriched["Date_Norm"] <= as_of_ts) & (df_tx_enriched["Ticker"] != "CASH")
+    ]
+    for _, r_tx in sub.iterrows():
+        t_r = str(r_tx["Ticker"])
+        rid = int(r_tx["_row_id"])
+        ps_r = r_tx.get("PostShares", np.nan)
+        eff_r = str(r_tx.get("Effect", "") or "")
+        if (not pd.isna(ps_r)) and (abs(float(ps_r)) < 0.5):
+            latest_reason_map.pop(t_r, None)
+            campaign_map.pop(t_r, None)
+            continue
+
+        if ("反手" in eff_r) or (t_r not in campaign_map):
+            latest_reason_map.pop(t_r, None)
+            campaign_map[t_r] = {
+                "all_rids": [rid],
+                "source_rid": None,
+                "entry_rid": rid,
+            }
+        else:
+            campaign_map[t_r]["all_rids"].append(rid)
+            if campaign_map[t_r]["entry_rid"] is None and ("建仓" in eff_r or "加仓" in eff_r):
+                campaign_map[t_r]["entry_rid"] = rid
+
+        txt_r = str(r_tx.get("Reason", "") or "").strip()
+        if txt_r:
+            latest_reason_map[t_r] = txt_r
+            campaign_map[t_r]["source_rid"] = rid
+
+    return latest_reason_map, campaign_map
+
+
+def plan_holdings_thesis_patches(submitted_map: dict, current_reason_map: dict, campaign_map: dict):
+    updates_by_rid = {}
+    changed_tickers = []
+    for tkr, raw_new in submitted_map.items():
+        new_txt = str(raw_new if raw_new is not None else "").replace("\r\n", "\n").replace("\r", "\n").strip()
+        old_txt = str(current_reason_map.get(tkr, "") or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+        if new_txt == old_txt:
+            continue
+        c_info = campaign_map.get(tkr)
+        if not c_info or not c_info.get("all_rids"):
+            continue
+        changed_tickers.append(tkr)
+        if new_txt:
+            target_rid = c_info.get("source_rid")
+            if target_rid is None:
+                target_rid = c_info.get("entry_rid")
+            if target_rid is None:
+                target_rid = c_info["all_rids"][-1]
+            updates_by_rid[int(target_rid)] = {"Reason": new_txt}
+        else:
+            for rid in c_info["all_rids"]:
+                updates_by_rid[int(rid)] = {"Reason": ""}
+    return updates_by_rid, changed_tickers
+
+
+def plan_blotter_edits(edited_df: pd.DataFrame, orig_by_rid: dict):
+    updates_by_rid = {}
+    delete_rids = set()
+    errors = []
+    if edited_df is None or edited_df.empty:
+        return updates_by_rid, delete_rids, errors
+
+    for rid_raw, erow in edited_df.iterrows():
+        rid = int(rid_raw)
+        orig = orig_by_rid.get(rid)
+        if orig is None:
+            continue
+
+        del_val = erow.get("删除", False)
+        if (not pd.isna(del_val)) and bool(del_val):
+            delete_rids.add(rid)
+            continue
+
+        dt_ts = pd.to_datetime(erow.get("日期"), errors="coerce")
+        if pd.isna(dt_ts):
+            errors.append(f"原记录 {orig['Date']} · {orig['Ticker']}：日期不能为空或格式无效。")
+            continue
+        new_dt_s = dt_ts.strftime("%Y-%m-%d")
+
+        raw_act = str(erow.get("指令") or "").strip().upper()
+        if raw_act not in ("BUY", "SELL", "DEPOSIT", "WITHDRAW"):
+            errors.append(f"{new_dt_s} · {orig['Ticker']}：交易指令无效。")
+            continue
+
+        raw_tkr_in = "" if pd.isna(erow.get("代码")) else str(erow.get("代码")).strip()
+        if raw_act in ("DEPOSIT", "WITHDRAW"):
+            new_tkr = "CASH"
+        else:
+            new_tkr = normalize_ticker(raw_tkr_in, "AUTO")
+            if not new_tkr:
+                errors.append(f"{new_dt_s}：证券代码不能为空。")
+                continue
+            if new_tkr == "CASH":
+                raw_act = "DEPOSIT" if raw_act == "BUY" else "WITHDRAW"
+
+        raw_qty = pd.to_numeric(erow.get("数量 / 本金"), errors="coerce")
+        if pd.isna(raw_qty) or float(raw_qty) <= 0:
+            errors.append(f"{new_dt_s} · {new_tkr}：数量 / 本金须大于 0。")
+            continue
+
+        if new_tkr == "CASH":
+            raw_px_f = 1.0
+        else:
+            raw_px = pd.to_numeric(erow.get("成交价 (原币)"), errors="coerce")
+            if pd.isna(raw_px) or float(raw_px) <= 0:
+                errors.append(f"{new_dt_s} · {new_tkr}：成交价须大于 0。")
+                continue
+            raw_px_f = float(raw_px)
+
+        raw_rsn_val = erow.get("投资逻辑 / 备注", "")
+        new_rsn = "" if pd.isna(raw_rsn_val) else str(raw_rsn_val).replace("\r\n", "\n").replace("\r", "\n").strip()
+        orig_rsn = str(orig["Reason"] or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+
+        orig_abs_sh = abs(float(orig["Shares"]))
+        qty_changed = abs(float(raw_qty) - orig_abs_sh) > 1e-6
+        eff_abs_sh = float(raw_qty) if qty_changed else orig_abs_sh
+        new_sh = -eff_abs_sh if raw_act in ("SELL", "WITHDRAW") else eff_abs_sh
+
+        orig_px = float(orig["Price"])
+        px_changed = (new_tkr != "CASH") and (abs(raw_px_f - orig_px) > 1e-6)
+        new_px = 1.0 if new_tkr == "CASH" else (raw_px_f if px_changed else orig_px)
+
+        patch = {}
+        if new_dt_s != orig["Date"]:
+            patch["Date"] = new_dt_s
+        if new_tkr != orig["Ticker"]:
+            patch["Ticker"] = new_tkr
+        if raw_act != orig["Action"]:
+            patch["Action"] = raw_act
+        if qty_changed or abs(new_sh - float(orig["Shares"])) > 1e-6:
+            patch["Shares"] = float(new_sh)
+        if abs(new_px - orig_px) > 1e-6:
+            patch["Price"] = float(new_px)
+        if new_rsn != orig_rsn:
+            patch["Reason"] = new_rsn
+
+        if patch:
+            updates_by_rid[rid] = patch
+
+    return updates_by_rid, delete_rids, errors
+
+
 # ==========================================
 # 8. 初始化数据与净值序列
 # ==========================================
@@ -1973,7 +2165,13 @@ with st.sidebar:
 
     with st.expander("账本备份与维护", expanded=False):
         if not df_trans.empty:
-            csv_bytes = df_trans.assign(Date=df_trans["Date"].dt.strftime("%Y-%m-%d")).to_csv(index=False).encode("utf-8-sig")
+            export_cols = ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]
+            csv_bytes = (
+                df_trans[export_cols]
+                .assign(Date=df_trans["Date"].dt.strftime("%Y-%m-%d"))
+                .to_csv(index=False)
+                .encode("utf-8-sig")
+            )
             st.download_button(
                 "导出全量云端流水 (CSV)",
                 data=csv_bytes,
@@ -2022,6 +2220,24 @@ if df_trans.empty or df_nav_full.empty:
     st.stop()
 
 latest_row = df_nav_full.iloc[-1]
+orig_meta_by_rid = {}
+for _, r_orig in df_trans.iterrows():
+    rid_o = int(r_orig["_row_id"])
+    t_o = str(r_orig["Ticker"])
+    a_o = str(r_orig["Action"]).upper().strip()
+    sh_o = float(r_orig["Shares"])
+    if t_o == "CASH" or a_o in ("DEPOSIT", "WITHDRAW"):
+        canon_a = "WITHDRAW" if (a_o == "WITHDRAW" or sh_o < 0) else "DEPOSIT"
+    else:
+        canon_a = "SELL" if (a_o == "SELL" or (a_o != "BUY" and sh_o < 0)) else "BUY"
+    orig_meta_by_rid[rid_o] = {
+        "Date": r_orig["Date"].strftime("%Y-%m-%d"),
+        "Ticker": t_o,
+        "Action": canon_a,
+        "Shares": sh_o,
+        "Price": float(r_orig["Price"]),
+        "Reason": str(r_orig["Reason"]),
+    }
 latest_dt = latest_row.name
 date_str = latest_dt.strftime("%Y-%m-%d")
 nav_usd = float(latest_row["Total Assets"])
@@ -2627,21 +2843,7 @@ with tab2:
         cn_net_p = float(eq_pos.loc[eq_pos["MarketCode"] == "CN", "Pct"].sum())
 
         vwap_map = calculate_vwap_cost_basis(df_tx_enriched, as_of_date=actual_end_ts)
-        latest_reason_map = {}
-        if not df_tx_enriched.empty:
-            sub_rsn = df_tx_enriched[
-                (df_tx_enriched["Date_Norm"] <= actual_end_ts) & (df_tx_enriched["Ticker"] != "CASH")
-            ]
-            for _, r_tx in sub_rsn.iterrows():
-                t_r = str(r_tx["Ticker"])
-                ps_r = r_tx.get("PostShares", np.nan)
-                eff_r = str(r_tx.get("Effect", "") or "")
-                if (not pd.isna(ps_r) and abs(float(ps_r)) < 0.5) or ("反手" in eff_r):
-                    latest_reason_map.pop(t_r, None)
-                if pd.isna(ps_r) or abs(float(ps_r)) >= 0.5:
-                    txt_r = str(r_tx.get("Reason", "") or "").strip()
-                    if txt_r:
-                        latest_reason_map[t_r] = txt_r
+        latest_reason_map, campaign_map = resolve_holdings_thesis_targets(df_tx_enriched, actual_end_ts)
 
         enriched_pos = []
         cost_rows = []
@@ -2707,7 +2909,7 @@ with tab2:
                 unsafe_allow_html=True,
             )
 
-            tb_c1, tb_c2 = st.columns([3.8, 1.0])
+            tb_c1, tb_c2, tb_c3 = st.columns([3.05, 1.05, 0.95])
             with tb_c1:
                 hold_sort = ui_pills(
                     "持仓排序",
@@ -2726,7 +2928,19 @@ with tab2:
                 stocks_only.sort(key=lambda x: abs(float(x["Pct"])), reverse=True)
             ordered_pos = stocks_only + cash_only
 
+            is_editing_hold = bool(st.session_state.get("_sx_edit_hold_open", False)) and bool(stocks_only)
             with tb_c2:
+                hold_btn_lbl = "收起编辑" if is_editing_hold else "✎ 编辑逻辑 / 备注"
+                if st.button(hold_btn_lbl, use_container_width=True, key="_sx_btn_hold_edit", disabled=(not stocks_only)):
+                    if not desk_unlocked:
+                        st.session_state["_sx_edit_hold_open"] = False
+                        queue_toast("请先在左侧交易台输入管理口令解锁编辑权限")
+                    else:
+                        st.session_state["_sx_edit_hold_open"] = not is_editing_hold
+                        st.session_state["_sx_hold_ed_rev"] = st.session_state.get("_sx_hold_ed_rev", 0) + 1
+                    st.rerun()
+
+            with tb_c3:
                 export_hold_df = pd.DataFrame([
                     {
                         "代码": r["Ticker"],
@@ -2752,7 +2966,90 @@ with tab2:
                     use_container_width=True,
                 )
 
-            st.markdown(render_holdings_html_table(ordered_pos), unsafe_allow_html=True)
+            if is_editing_hold and desk_unlocked:
+                st.markdown(
+                    '<div class="sx-edit-banner">'
+                    '<span class="sx-edit-banner-t">编辑在途持仓 · 投研逻辑与备注</span>'
+                    '<span class="sx-edit-banner-s">支持回车多行分点（如 1）... 2）...），清空即移除备注；如需更正历史成交价格请前往「交易流水 → ✎ 编辑流水」</span>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+                hold_ed_rev = st.session_state.get("_sx_hold_ed_rev", 0)
+                with st.form("_sx_hold_thesis_form", border=False):
+                    submitted_theses = {}
+                    for idx_h, r_h in enumerate(stocks_only):
+                        tkr_h = r_h["Ticker"]
+                        meta_h = get_market_meta(tkr_h)
+                        b_mkt_h = f'<span class="sx-badge {meta_h["b_cls"]}">{h_esc(r_h["MarketCode"])}</span>'
+                        b_side_h = (
+                            '<span class="sx-badge sx-b-long">多头</span>'
+                            if r_h["Type"] == "多头"
+                            else '<span class="sx-badge sx-b-short">空头</span>'
+                        )
+                        px_d_h = 3 if r_h["MarketCode"] == "HK" else 2
+                        sym_h = h_esc(r_h["CurrSym"])
+                        px_part_h = (
+                            f'{sym_h}{r_h["VWAP"]:,.{px_d_h}f} → {sym_h}{r_h["LocalPx"]:,.{px_d_h}f}'
+                            if r_h.get("VWAP") is not None
+                            else f'现价 {sym_h}{r_h["LocalPx"]:,.{px_d_h}f}'
+                        )
+                        pnl_u_h = r_h.get("PnL_USD")
+                        pnl_part_h = (
+                            f' · <span style="color:{color_for_pnl(pnl_u_h)};font-weight:600;">{fmt_signed_money(pnl_u_h, 0)}</span>'
+                            if (pnl_u_h is not None and not pd.isna(pnl_u_h))
+                            else ""
+                        )
+                        cm_l, cm_r = st.columns([1.35, 3.65])
+                        with cm_l:
+                            st.markdown(
+                                f'<div class="sx-hold-ed-meta">'
+                                f'<div class="sx-tkr-cell"><span class="sx-tkr-code">{h_esc(tkr_h)}</span>{b_mkt_h}{b_side_h}</div>'
+                                f'<div class="sx-hold-ed-sub">权重 <b>{fmt_pct(r_h["Pct"], 1, signed=True)}</b>{pnl_part_h}<br>{px_part_h}</div>'
+                                f'</div>',
+                                unsafe_allow_html=True,
+                            )
+                        with cm_r:
+                            cur_thesis_h = str(r_h.get("Thesis", "") or "")
+                            n_ln_h = max(2, cur_thesis_h.count("\n") + 1)
+                            box_h = min(156, max(72, n_ln_h * 24 + 26))
+                            submitted_theses[tkr_h] = st.text_area(
+                                f"{tkr_h} 投研逻辑",
+                                value=cur_thesis_h,
+                                height=box_h,
+                                placeholder=f"输入 {tkr_h} 核心投研逻辑、催化剂、估值或风控备注（支持回车换行）...",
+                                label_visibility="collapsed",
+                                key=f"_sx_ht_{hold_ed_rev}_{tkr_h}",
+                            )
+                        if idx_h < len(stocks_only) - 1:
+                            st.markdown('<div class="sx-hold-ed-div"></div>', unsafe_allow_html=True)
+
+                    hb1, hb2, _ = st.columns([1.15, 0.85, 3.2])
+                    save_hold_ok = hb1.form_submit_button("保存逻辑修改", type="primary", use_container_width=True)
+                    cancel_hold_ok = hb2.form_submit_button("取消", use_container_width=True)
+
+                if cancel_hold_ok:
+                    st.session_state["_sx_edit_hold_open"] = False
+                    st.rerun()
+                if save_hold_ok:
+                    h_patches, changed_tkrs = plan_holdings_thesis_patches(
+                        submitted_theses, latest_reason_map, campaign_map
+                    )
+                    if not h_patches:
+                        st.session_state["_sx_edit_hold_open"] = False
+                        queue_toast("未检测到投研逻辑变更")
+                        st.rerun()
+                    else:
+                        ok_h, msg_h = apply_ledger_edits(h_patches, set(), orig_meta_by_rid)
+                        if ok_h:
+                            st.session_state["_sx_edit_hold_open"] = False
+                            st.session_state["_sx_hold_ed_rev"] = hold_ed_rev + 1
+                            preview_names = "、".join(changed_tkrs[:4]) + (" 等" if len(changed_tkrs) > 4 else "")
+                            queue_toast(f"已更新 {len(changed_tkrs)} 只持仓逻辑（{preview_names}）")
+                            st.rerun()
+                        else:
+                            st.error(msg_h)
+            else:
+                st.markdown(render_holdings_html_table(ordered_pos), unsafe_allow_html=True)
             if stale_names:
                 st.caption("估值提示：部分标的当日沿用最近收盘或成交价估值 — " + " · ".join(stale_names))
 
@@ -2970,11 +3267,11 @@ with tab3:
 
 
 # ------------------------------------------
-# TAB 4: 高定可换行备注的交易流水台账
+# TAB 4: 高定可换行备注与前端直改交易流水台账
 # ------------------------------------------
 with tab4:
     with st.container(border=True):
-        f1, f2, f3, f4 = st.columns([1.7, 1.0, 1.1, 1.3])
+        f1, f2, f3, f4, f5 = st.columns([1.65, 0.9, 1.05, 1.1, 0.95])
         with f1:
             kw_search = st.text_input(
                 "搜索流水",
@@ -3013,6 +3310,18 @@ with tab4:
             )
             target_tx = target_tx[mask_kw]
 
+        is_editing_blotter = bool(st.session_state.get("_sx_edit_blotter_open", False)) and (not target_tx.empty)
+        with f5:
+            blotter_btn_lbl = "收起编辑" if is_editing_blotter else "✎ 编辑流水"
+            if st.button(blotter_btn_lbl, use_container_width=True, key="_sx_btn_blotter_edit", disabled=target_tx.empty):
+                if not desk_unlocked:
+                    st.session_state["_sx_edit_blotter_open"] = False
+                    queue_toast("请先在左侧交易台输入管理口令解锁编辑权限")
+                else:
+                    st.session_state["_sx_edit_blotter_open"] = not is_editing_blotter
+                    st.session_state["_sx_blotter_ed_rev"] = st.session_state.get("_sx_blotter_ed_rev", 0) + 1
+                st.rerun()
+
         if target_tx.empty:
             st.info("当前筛选条件下暂无流水记录。")
         else:
@@ -3043,7 +3352,107 @@ with tab4:
                 f'</div></div>',
                 unsafe_allow_html=True,
             )
-            st.markdown(render_blotter_html_table(display_df), unsafe_allow_html=True)
+
+            if is_editing_blotter and desk_unlocked:
+                st.markdown(
+                    '<div class="sx-edit-banner">'
+                    '<span class="sx-edit-banner-t">更正交易与资金流水</span>'
+                    '<span class="sx-edit-banner-s">双击单元格可直接更正错误成交价、数量、日期、代码、方向或备注，勾选「删除」可移除误录流水；保存后自动重算全历史净值与建仓均价</span>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+                init_b_rows = []
+                has_hk_blotter = False
+                for _, r_b in display_df.iterrows():
+                    rid_b = int(r_b["_row_id"])
+                    orig_b = orig_meta_by_rid.get(rid_b)
+                    if orig_b is None:
+                        continue
+                    if str(orig_b["Ticker"]).endswith(".HK"):
+                        has_hk_blotter = True
+                    init_b_rows.append({
+                        "_rid": rid_b,
+                        "删除": False,
+                        "日期": r_b["Date_Norm"].date(),
+                        "代码": str(orig_b["Ticker"]),
+                        "指令": str(orig_b["Action"]),
+                        "币种": str(r_b["Currency"]),
+                        "数量 / 本金": float(abs(float(orig_b["Shares"]))),
+                        "成交价 (原币)": float(orig_b["Price"]),
+                        "投资逻辑 / 备注": str(orig_b["Reason"]),
+                    })
+
+                init_b_df = pd.DataFrame(init_b_rows).set_index("_rid")
+                b_rev = st.session_state.get("_sx_blotter_ed_rev", 0)
+                sig_rids = sum((i + 1) * (int(x) + 1) for i, x in enumerate(init_b_df.index))
+                b_ed_key = f"_sx_blotter_de_{b_rev}_{len(init_b_df)}_{sig_rids}"
+                ed_h = min(540, max(155, len(init_b_df) * 36 + 48))
+
+                with st.form("_sx_blotter_edit_form", border=False):
+                    edited_b_df = st.data_editor(
+                        init_b_df,
+                        hide_index=True,
+                        use_container_width=True,
+                        height=ed_h,
+                        disabled=["币种"],
+                        column_config={
+                            "删除": st.column_config.CheckboxColumn("删除", width="small", default=False),
+                            "日期": st.column_config.DateColumn("日期", format="YYYY-MM-DD", required=True),
+                            "代码": st.column_config.TextColumn("证券代码", width="small", required=True),
+                            "指令": st.column_config.SelectboxColumn(
+                                "指令",
+                                options=["BUY", "SELL", "DEPOSIT", "WITHDRAW"],
+                                width="small",
+                                required=True,
+                            ),
+                            "币种": st.column_config.TextColumn("原币", width="small"),
+                            "数量 / 本金": st.column_config.NumberColumn(
+                                "数量 / 本金",
+                                min_value=0.0,
+                                format="%.2f",
+                                required=True,
+                            ),
+                            "成交价 (原币)": st.column_config.NumberColumn(
+                                "成交价 (原币)",
+                                min_value=0.0,
+                                format="%.3f" if has_hk_blotter else "%.2f",
+                                required=True,
+                            ),
+                            "投资逻辑 / 备注": st.column_config.TextColumn("投资逻辑 / 备注", width="large"),
+                        },
+                        key=b_ed_key,
+                    )
+                    bb1, bb2, _ = st.columns([1.15, 0.85, 3.2])
+                    save_b_ok = bb1.form_submit_button("保存流水更正", type="primary", use_container_width=True)
+                    cancel_b_ok = bb2.form_submit_button("取消", use_container_width=True)
+
+                if cancel_b_ok:
+                    st.session_state["_sx_edit_blotter_open"] = False
+                    st.rerun()
+                if save_b_ok:
+                    b_patches, b_deletes, b_errs = plan_blotter_edits(edited_b_df, orig_meta_by_rid)
+                    if b_errs:
+                        st.error("请修正以下输入后再保存：\n- " + "\n- ".join(b_errs))
+                    elif not b_patches and not b_deletes:
+                        st.session_state["_sx_edit_blotter_open"] = False
+                        queue_toast("未检测到流水变更")
+                        st.rerun()
+                    else:
+                        ok_b, msg_b = apply_ledger_edits(b_patches, b_deletes, orig_meta_by_rid)
+                        if ok_b:
+                            st.session_state["_sx_edit_blotter_open"] = False
+                            st.session_state["_sx_blotter_ed_rev"] = b_rev + 1
+                            act_parts = []
+                            if b_patches:
+                                act_parts.append(f"更正 {len(b_patches)} 笔")
+                            if b_deletes:
+                                act_parts.append(f"删除 {len(b_deletes)} 笔")
+                            queue_toast("流水已同步云端（" + "，".join(act_parts) + "），净值与均价已自动重算")
+                            st.rerun()
+                        else:
+                            st.error(msg_b)
+            else:
+                st.markdown(render_blotter_html_table(display_df), unsafe_allow_html=True)
 
 st.markdown(
     f'<div class="sx-footer">'
