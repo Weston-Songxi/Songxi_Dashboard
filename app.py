@@ -29,17 +29,14 @@ C_CARD = "#FCFBF8"
 C_BG = "#F6F4EE"
 C_ACCENT = "#A64B2A"
 
-# 仓位方向色系（与盈亏红绿严格解耦，避免多空/盈亏视觉混淆）
-C_EXP_LONG = "#1E3A5F"   # Oxford Navy — 多头敞口
-C_EXP_SHORT = "#64748B"  # Cool Slate  — 空头敞口
-C_EXP_CASH = "#B8B3A6"   # Warm Stone  — 现金储备
+C_EXP_LONG = "#1E3A5F"
+C_EXP_SHORT = "#64748B"
+C_EXP_CASH = "#B8B3A6"
 
-# 盈亏表现色系（中资买方惯例：朱砂红涨 / 松石绿跌）
 C_POS = "#B43E2F"
 C_NEG = "#216B52"
 C_FLAT = "#87847B"
 
-# 净值与回撤曲线色系
 C_NAV = "#161614"
 C_SPY = "#9A968C"
 C_DD = "#A64B2A"
@@ -50,358 +47,68 @@ CHART_FONT = dict(
     color=C_INK,
 )
 
-DEFAULT_FX_PER_USD = {
-    "USD": 1.0,
-    "HKD": 7.78,
-    "CNY": 7.25,
-}
-
-FX_BOUNDS = {
-    "HKD": (7.40, 8.20),
-    "CNY": (5.80, 8.80),
-}
+DEFAULT_FX_PER_USD = {"USD": 1.0, "HKD": 7.78, "CNY": 7.25}
+FX_BOUNDS = {"HKD": (7.40, 8.20), "CNY": (5.80, 8.80)}
 
 st.markdown(
     """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
-html, body, [class*="css"] {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-    -webkit-font-smoothing: antialiased;
-}
-.stApp {
-    background: #F6F4EE;
-    color: #161614;
-}
-.block-container {
-    padding-top: 1.35rem;
-    padding-bottom: 3rem;
-    max-width: min(1260px, 100%);
-}
-[data-testid="stSidebar"] {
-    background: #EFECE3;
-    border-right: 1px solid #DFDBD0;
-}
-[data-testid="stSidebar"] .block-container {
-    padding-top: 1.1rem;
-    padding-bottom: 2rem;
-}
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
-[data-testid="stSidebar"] label {
-    color: #2C2B28;
-}
-[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] {
-    background: #FAF8F3;
-    border: 1px solid #DFDBD0 !important;
-    border-radius: 12px !important;
-    box-shadow: 0 1px 2px rgba(22, 22, 20, 0.03);
-}
-
-/* 顶部机构级刊头 (Masthead) */
-.sx-masthead {
-    background: #FCFBF8;
-    border: 1px solid #E4E0D4;
-    border-radius: 16px;
-    padding: 22px 26px 0 26px;
-    margin-bottom: 18px;
-    box-shadow: 0 2px 10px rgba(22, 22, 20, 0.025);
-    overflow: hidden;
-}
-.sx-eyebrow-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #EFECE3;
-    font-size: 0.72rem;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: #87847B;
-    font-weight: 600;
-}
-.sx-fx-strip {
-    font-family: "JetBrains Mono", Inter, monospace;
-    font-size: 0.72rem;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    color: #6E6B63;
-    font-weight: 500;
-}
-.sx-hero-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 16px 28px;
-    padding: 18px 0 18px 0;
-    border-bottom: 1px solid #EFECE3;
-}
-.sx-title {
-    font-family: "Newsreader", "Songti SC", "Noto Serif SC", Georgia, serif;
-    font-size: 2.15rem;
-    font-weight: 500;
-    color: #161614;
-    margin: 0;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-}
-.sx-subtitle {
-    font-size: 0.84rem;
-    color: #6E6B63;
-    margin-top: 6px;
-    letter-spacing: 0.01em;
-}
-.sx-hero-nav {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    flex-wrap: wrap;
-}
-.sx-hero-nav-lbl {
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #87847B;
-    font-weight: 600;
-}
-.sx-hero-nav-val {
-    font-family: "Newsreader", Georgia, serif;
-    font-size: 2.25rem;
-    font-weight: 500;
-    color: #161614;
-    line-height: 1;
-    font-variant-numeric: tabular-nums lining-nums;
-}
-.sx-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.80rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
-}
+html, body, [class*="css"] { font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+.stApp { background: #F6F4EE; color: #161614; }
+.block-container { padding-top: 1.35rem; padding-bottom: 3rem; max-width: min(1260px, 100%); }
+[data-testid="stSidebar"] { background: #EFECE3; border-right: 1px solid #DFDBD0; }
+[data-testid="stSidebar"] .block-container { padding-top: 1.1rem; padding-bottom: 2rem; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p, [data-testid="stSidebar"] label { color: #2C2B28; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"] { background: #FAF8F3; border: 1px solid #DFDBD0 !important; border-radius: 12px !important; box-shadow: 0 1px 2px rgba(22, 22, 20, 0.03); }
+.sx-masthead { background: #FCFBF8; border: 1px solid #E4E0D4; border-radius: 16px; padding: 22px 26px 0 26px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(22, 22, 20, 0.025); overflow: hidden; }
+.sx-eyebrow-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid #EFECE3; font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: #87847B; font-weight: 600; }
+.sx-fx-strip { font-family: "JetBrains Mono", Inter, monospace; font-size: 0.72rem; letter-spacing: 0.02em; text-transform: none; color: #6E6B63; font-weight: 500; }
+.sx-hero-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px 28px; padding: 18px 0; border-bottom: 1px solid #EFECE3; }
+.sx-title { font-family: "Newsreader", "Songti SC", "Noto Serif SC", Georgia, serif; font-size: 2.15rem; font-weight: 500; color: #161614; margin: 0; line-height: 1.15; letter-spacing: -0.015em; }
+.sx-subtitle { font-size: 0.84rem; color: #6E6B63; margin-top: 6px; letter-spacing: 0.01em; }
+.sx-hero-nav { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.sx-hero-nav-lbl { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #87847B; font-weight: 600; }
+.sx-hero-nav-val { font-family: "Newsreader", Georgia, serif; font-size: 2.25rem; font-weight: 500; color: #161614; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
+.sx-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.80rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 .sx-pill-pos { background: rgba(180, 62, 47, 0.10); color: #B43E2F; }
 .sx-pill-neg { background: rgba(33, 107, 82, 0.10); color: #216B52; }
 .sx-pill-flat { background: rgba(135, 132, 123, 0.12); color: #57554F; }
-
-/* 6 格基金经理核心指标带 */
-.sx-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0;
-}
-@media (max-width: 1100px) {
-    .sx-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 640px) {
-    .sx-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.sx-kpi-cell {
-    padding: 14px 16px 15px 16px;
-    border-right: 1px solid #EFECE3;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
+.sx-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+@media (max-width: 1100px) { .sx-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .sx-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sx-kpi-cell { padding: 14px 16px 15px 16px; border-right: 1px solid #EFECE3; display: flex; flex-direction: column; justify-content: space-between; }
 .sx-kpi-cell:last-child { border-right: none; }
 .sx-kpi-cell:first-child { padding-left: 2px; }
-.sx-kpi-lbl {
-    font-size: 0.70rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #87847B;
-    margin-bottom: 6px;
-}
-.sx-kpi-val {
-    font-size: 1.18rem;
-    font-weight: 600;
-    color: #161614;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums lining-nums;
-    white-space: nowrap;
-}
-.sx-kpi-sub {
-    font-size: 0.75rem;
-    color: #6E6B63;
-    margin-top: 5px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.sx-exp-bar {
-    display: flex;
-    height: 4px;
-    width: calc(100% + 52px);
-    margin-left: -26px;
-    background: #EFECE3;
-}
-
-/* 面板卡片与区块标题 */
-.sx-section-hdr {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin: 4px 0 10px 0;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #EAE6DA;
-}
-.sx-section-title {
-    font-family: "Newsreader", "Songti SC", "Noto Serif SC", Georgia, serif;
-    font-size: 1.08rem;
-    font-weight: 500;
-    color: #161614;
-    letter-spacing: -0.005em;
-}
-.sx-section-note {
-    font-size: 0.75rem;
-    color: #87847B;
-    font-variant-numeric: tabular-nums;
-}
-.sx-stat-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin: 8px 0 4px 0;
-}
-@media (max-width: 780px) {
-    .sx-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.sx-stat-card {
-    background: #FCFBF8;
-    border: 1px solid #E4E0D4;
-    border-radius: 12px;
-    padding: 12px 15px;
-}
-.sx-stat-card .k {
-    font-size: 0.70rem;
-    color: #87847B;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-.sx-stat-card .v {
-    font-size: 1.12rem;
-    font-weight: 600;
-    color: #161614;
-    margin-top: 4px;
-    font-variant-numeric: tabular-nums;
-}
-.sx-stat-card .s {
-    font-size: 0.74rem;
-    color: #6E6B63;
-    margin-top: 2px;
-    font-variant-numeric: tabular-nums;
-}
-
-/* 市场识别徽章 */
-.sx-mkt-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    border-radius: 8px;
-    font-size: 0.76rem;
-    font-weight: 500;
-    margin: 2px 0 8px 0;
-    border: 1px solid #E4E0D4;
-    background: #F6F4EE;
-    color: #2C2B28;
-    font-variant-numeric: tabular-nums;
-    width: 100%;
-    box-sizing: border-box;
-}
-.sx-tag {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
+.sx-kpi-lbl { font-size: 0.70rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #87847B; margin-bottom: 6px; }
+.sx-kpi-val { font-size: 1.18rem; font-weight: 600; color: #161614; line-height: 1.2; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.sx-kpi-sub { font-size: 0.75rem; color: #6E6B63; margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sx-exp-bar { display: flex; height: 4px; width: calc(100% + 52px); margin-left: -26px; background: #EFECE3; }
+.sx-section-hdr { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 10px 0; padding-bottom: 8px; border-bottom: 1px solid #EAE6DA; }
+.sx-section-title { font-family: "Newsreader", "Songti SC", "Noto Serif SC", Georgia, serif; font-size: 1.08rem; font-weight: 500; color: #161614; letter-spacing: -0.005em; }
+.sx-section-note { font-size: 0.75rem; color: #87847B; font-variant-numeric: tabular-nums; }
+.sx-stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 0 4px 0; }
+@media (max-width: 780px) { .sx-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sx-stat-card { background: #FCFBF8; border: 1px solid #E4E0D4; border-radius: 12px; padding: 12px 15px; }
+.sx-stat-card .k { font-size: 0.70rem; color: #87847B; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.sx-stat-card .v { font-size: 1.12rem; font-weight: 600; color: #161614; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.sx-stat-card .s { font-size: 0.74rem; color: #6E6B63; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.sx-mkt-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 500; margin: 2px 0 8px 0; border: 1px solid #E4E0D4; background: #F6F4EE; color: #2C2B28; font-variant-numeric: tabular-nums; width: 100%; box-sizing: border-box; }
+.sx-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; }
 .sx-tag-us { background: #E6ECF2; color: #1E3A5F; }
 .sx-tag-hk { background: #F5E8E2; color: #9A4226; }
 .sx-tag-cn { background: #F3ECDC; color: #7C581E; }
-
-/* Streamlit 原生控件精修 */
-.stTabs [data-baseweb="tab-list"] {
-    gap: 6px;
-    border-bottom: 1px solid #E4E0D4;
-    background: transparent;
-}
-.stTabs [data-baseweb="tab"] {
-    padding: 10px 18px;
-    font-size: 0.90rem;
-    font-weight: 500;
-    color: #6E6B63;
-    background: transparent;
-    letter-spacing: 0.02em;
-}
-.stTabs [aria-selected="true"] {
-    color: #161614 !important;
-    font-weight: 600 !important;
-    border-bottom: 2px solid #A64B2A !important;
-}
-[data-testid="stMetric"] {
-    background: #FCFBF8;
-    border: 1px solid #E4E0D4;
-    border-radius: 12px;
-    padding: 13px 16px;
-    box-shadow: 0 1px 2px rgba(22, 22, 20, 0.02);
-}
-[data-testid="stMetricLabel"] {
-    color: #87847B;
-    font-weight: 600;
-    font-size: 0.76rem;
-    letter-spacing: 0.04em;
-}
-[data-testid="stMetricValue"] {
-    font-size: 1.22rem;
-    font-weight: 600;
-    color: #161614;
-    font-variant-numeric: tabular-nums;
-}
-div[data-testid="stExpander"] {
-    background: #FCFBF8;
-    border: 1px solid #E4E0D4;
-    border-radius: 12px;
-}
-[data-testid="stSidebar"] div[data-testid="stExpander"] {
-    background: #FAF8F3;
-    border: 1px solid #DFDBD0;
-}
-.stButton > button[kind="primary"],
-.stButton > button[data-testid="baseButton-primary"] {
-    background: #161614 !important;
-    border-color: #161614 !important;
-    color: #FCFBF8 !important;
-    border-radius: 9px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    transition: all 0.15s ease;
-}
-.stButton > button[kind="primary"]:hover,
-.stButton > button[data-testid="baseButton-primary"]:hover {
-    background: #A64B2A !important;
-    border-color: #A64B2A !important;
-}
-.stButton > button {
-    border-radius: 9px;
-    border-color: #DCD7CA;
-    background: #FCFBF8;
-    color: #161614;
-    font-weight: 500;
-}
-[data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div {
-    border-radius: 8px !important;
-    background: #FFFFFF !important;
-    border-color: #DCD7CA !important;
-}
+.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid #E4E0D4; background: transparent; }
+.stTabs [data-baseweb="tab"] { padding: 10px 18px; font-size: 0.90rem; font-weight: 500; color: #6E6B63; background: transparent; letter-spacing: 0.02em; }
+.stTabs [aria-selected="true"] { color: #161614 !important; font-weight: 600 !important; border-bottom: 2px solid #A64B2A !important; }
+[data-testid="stMetric"] { background: #FCFBF8; border: 1px solid #E4E0D4; border-radius: 12px; padding: 13px 16px; box-shadow: 0 1px 2px rgba(22, 22, 20, 0.02); }
+[data-testid="stMetricLabel"] { color: #87847B; font-weight: 600; font-size: 0.76rem; letter-spacing: 0.04em; }
+[data-testid="stMetricValue"] { font-size: 1.22rem; font-weight: 600; color: #161614; font-variant-numeric: tabular-nums; }
+div[data-testid="stExpander"] { background: #FCFBF8; border: 1px solid #E4E0D4; border-radius: 12px; }
+[data-testid="stSidebar"] div[data-testid="stExpander"] { background: #FAF8F3; border: 1px solid #DFDBD0; }
+.stButton > button[kind="primary"], .stButton > button[data-testid="baseButton-primary"] { background: #161614 !important; border-color: #161614 !important; color: #FCFBF8 !important; border-radius: 9px; font-weight: 500; letter-spacing: 0.02em; transition: all 0.15s ease; }
+.stButton > button[kind="primary"]:hover, .stButton > button[data-testid="baseButton-primary"]:hover { background: #A64B2A !important; border-color: #A64B2A !important; }
+.stButton > button { border-radius: 9px; border-color: #DCD7CA; background: #FCFBF8; color: #161614; font-weight: 500; }
+[data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div { border-radius: 8px !important; background: #FFFFFF !important; border-color: #DCD7CA !important; }
 footer { visibility: hidden; }
 .plotly-notifier, .modebar { display: none !important; }
 </style>""",
@@ -421,12 +128,6 @@ def _infer_cn_suffix(six_digits: str) -> str:
 
 
 def normalize_ticker(raw: str, market_hint: str = "AUTO") -> str:
-    """
-    将美股 / 港股 / A股常见代码写法统一归一化为 Yahoo Finance 标准代码：
-    - 港股：700 / 0700 / 00700 / 00700.HK / 09988.HK / HK00700 / 700 HK -> 0700.HK / 9988.HK
-    - A股：688256 / 688256.SH / SH688256 / 300308 / 300308.SZ / 300308 CH -> 688256.SS / 300308.SZ
-    - 美股：NVDA / BRK.B / NVDA US -> NVDA / BRK-B
-    """
     if raw is None or (isinstance(raw, float) and (raw != raw)):
         return ""
     s = str(raw).strip().upper()
@@ -481,7 +182,7 @@ def normalize_ticker(raw: str, market_hint: str = "AUTO") -> str:
             return f"{code}.HK"
         if suf in ("SH", "SS"):
             return f"{code}.SS"
-        if suf in ("SZ":
+        if suf == "SZ":
             return f"{code}.SZ"
         if suf == "BJ":
             return f"{code}.BJ"
@@ -572,34 +273,12 @@ def apply_chart_style(fig, height=430, showlegend=True):
         plot_bgcolor="#FCFBF8",
         margin=dict(l=16, r=20, t=26, b=14),
         showlegend=showlegend,
-        legend=dict(
-            orientation="h",
-            y=1.08,
-            x=0,
-            bgcolor="rgba(0,0,0,0)",
-            font=dict(size=12, color=C_SUB),
-        ),
+        legend=dict(orientation="h", y=1.08, x=0, bgcolor="rgba(0,0,0,0)", font=dict(size=12, color=C_SUB)),
         hovermode="x unified",
-        hoverlabel=dict(
-            bgcolor="#FFFFFF",
-            font_size=12,
-            font_family=CHART_FONT["family"],
-            bordercolor=C_BORDER,
-        ),
+        hoverlabel=dict(bgcolor="#FFFFFF", font_size=12, font_family=CHART_FONT["family"], bordercolor=C_BORDER),
     )
-    fig.update_xaxes(
-        showgrid=False,
-        zeroline=False,
-        linecolor=C_BORDER,
-        tickfont=dict(size=11, color=C_MUTED),
-    )
-    fig.update_yaxes(
-        showgrid=True,
-        gridcolor="#EFECE3",
-        zeroline=False,
-        linecolor=C_BORDER,
-        tickfont=dict(size=11, color=C_MUTED),
-    )
+    fig.update_xaxes(showgrid=False, zeroline=False, linecolor=C_BORDER, tickfont=dict(size=11, color=C_MUTED))
+    fig.update_yaxes(showgrid=True, gridcolor="#EFECE3", zeroline=False, linecolor=C_BORDER, tickfont=dict(size=11, color=C_MUTED))
     return fig
 
 
@@ -619,7 +298,6 @@ def _get_configured_pin() -> str:
 
 @st.cache_data(ttl=600, show_spinner=False)
 def load_data():
-    """读取云端流水 (缓存 10 分钟)，自动归一化多市场股票代码"""
     cols = ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]
     try:
         df = conn.read(ttl=600)
@@ -710,7 +388,6 @@ def _positive(x):
 
 
 def _to_local_date_index(idx) -> pd.DatetimeIndex:
-    """提取每个时间戳在其所属交易所本地日历下的日期，彻底避免跨时区合并报错与 UTC 日期偏移"""
     dates = []
     for ts in idx:
         t = pd.Timestamp(ts)
@@ -753,12 +430,7 @@ def _download_group_history(tickers_tuple: tuple, start_date_str: str):
     buffer_date = (start_ts - pd.Timedelta(days=400)).strftime("%Y-%m-%d")
     t_list = list(tickers_tuple)
     try:
-        raw = yf.download(
-            t_list,
-            start=buffer_date,
-            auto_adjust=True,
-            progress=False,
-        )
+        raw = yf.download(t_list, start=buffer_date, auto_adjust=True, progress=False)
     except Exception:
         return pd.DataFrame()
     return _extract_yf_field(raw, "Close", t_list)
@@ -766,7 +438,6 @@ def _download_group_history(tickers_tuple: tuple, start_date_str: str):
 
 @st.cache_data(ttl=600, show_spinner=False)
 def get_spot_fx_per_usd() -> dict:
-    """获取最新美元兑港币/人民币汇率（1 USD = X 原币），带合理区间校验与离线兜底"""
     rates = DEFAULT_FX_PER_USD.copy()
     pairs = [("HKD", "USDHKD=X"), ("CNY", "USDCNY=X")]
     for ccy, sym in pairs:
@@ -790,7 +461,6 @@ def get_spot_fx_per_usd() -> dict:
 
 
 def get_market_bundle(tickers: list, start_date):
-    """按市场分组拉取美股/港股/A股复权收盘价与历史每日汇率"""
     clean_tickers = sorted({normalize_ticker(t) for t in tickers if t and normalize_ticker(t) != "CASH"} | {"SPY"})
     us_list, hk_list, cn_list = [], [], []
     for t in clean_tickers:
@@ -852,7 +522,6 @@ def get_market_bundle(tickers: list, start_date):
 
 @st.cache_data(ttl=25, show_spinner=False)
 def get_anytime_price(ticker: str):
-    """按市场时区获取实时/盘前盘后/最近收盘原币价格，轻量无阻塞"""
     t = normalize_ticker(ticker)
     if not t or t == "CASH":
         return 1.0, "美元本金"
@@ -940,7 +609,6 @@ def _fx_mult_on_day(ccy: str, d_norm: pd.Timestamp, fx_data: pd.DataFrame, spot_
 
 
 def _order_priority(row) -> int:
-    """同一交易日内结算顺序：入金(0) -> 股票买卖(1) -> 出金(2)，确保首日入金先初始化份额"""
     t = row["Ticker"]
     s = float(row["Shares"])
     a = str(row["Action"]).upper()
@@ -1133,9 +801,6 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
 
 
 def calculate_vwap_cost_basis(df_tx_enriched: pd.DataFrame, as_of_date=None):
-    """
-    计算截至 as_of_date 的多空加权平均建仓成本（同时支持原币均价与美元均价）
-    """
     if df_tx_enriched is None or df_tx_enriched.empty:
         return {}
     end_ts = pd.to_datetime(as_of_date).normalize() if as_of_date is not None else df_tx_enriched["Date_Norm"].max()
@@ -1191,9 +856,6 @@ def calculate_vwap_cost_basis(df_tx_enriched: pd.DataFrame, as_of_date=None):
 
 
 def calculate_period_attribution(df_tx_enriched, daily_snapshots, start_date, end_date):
-    """
-    精确区间盈亏归因（消除首日漏计与日期时间戳重复扣减，满足 sum(单票盈亏) === 组合区间净投资盈亏）
-    """
     valid_dates = sorted(daily_snapshots.keys())
     if not valid_dates:
         return pd.DataFrame(), None, None, 0.0, 0.0
@@ -1945,13 +1607,7 @@ with tab1:
         dd_peak = plot_df["Unit NAV"].cummax()
         dd_series = (plot_df["Unit NAV"] / dd_peak.replace(0, np.nan) - 1.0) * 100.0
 
-        fig_nav = make_subplots(
-            rows=2,
-            cols=1,
-            shared_xaxes=True,
-            row_heights=[0.76, 0.24],
-            vertical_spacing=0.05,
-        )
+        fig_nav = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.76, 0.24], vertical_spacing=0.05)
         fig_nav.add_trace(
             go.Scatter(
                 x=plot_df.index,
@@ -1966,12 +1622,7 @@ with tab1:
         )
         if y_bench is not None:
             fig_nav.add_trace(
-                go.Scatter(
-                    x=plot_df.index,
-                    y=y_bench,
-                    name="标普 500 (SPY)",
-                    line=dict(color=C_SPY, width=1.5, dash="dot"),
-                ),
+                go.Scatter(x=plot_df.index, y=y_bench, name="标普 500 (SPY)", line=dict(color=C_SPY, width=1.5, dash="dot")),
                 row=1,
                 col=1,
             )
