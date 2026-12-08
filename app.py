@@ -6,6 +6,7 @@ import numpy as np
 import yfinance as yf
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, date, timedelta
 from streamlit_gsheets import GSheetsConnection
 
@@ -87,7 +88,8 @@ header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !importan
 .sx-desk-acct-v { font-family: Inter, "IBM Plex Sans SC", "Noto Sans SC", sans-serif; font-size: 0.88rem; font-weight: 600; color: #141413; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .sx-masthead { container-type: inline-size; background: #FFFFFF; border: 1px solid #E8E5DC; border-radius: 16px; padding: 18px 26px 0 26px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(20, 20, 19, 0.02), 0 10px 28px rgba(20, 20, 19, 0.024); overflow: hidden; }
 .sx-eyebrow-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 11px; border-bottom: 1px solid #F1EFE8; font-size: 0.68rem; letter-spacing: 0.09em; text-transform: uppercase; color: #8A877E; font-weight: 600; }
-.sx-fx-meta { font-family: "JetBrains Mono", Inter, monospace; font-size: 0.70rem; letter-spacing: 0.01em; text-transform: none; color: #6E6B63; font-weight: 500; font-variant-numeric: tabular-nums; }
+.sx-fx-meta { font-family: "JetBrains Mono", Inter, monospace; font-size: 0.70rem; letter-spacing: 0.01em; text-transform: none; color: #6E6B63; font-weight: 500; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sx-live-dot { width: 6px; height: 6px; border-radius: 999px; background: #1E6B52; display: inline-block; box-shadow: 0 0 0 2px rgba(30, 107, 82, 0.16); }
 .sx-hero-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px 28px; padding: 15px 0 16px 0; }
 .sx-title { font-family: "Newsreader", "LXGW WenKai Screen", "STKaiti", "Kaiti SC", "KaiTi", Georgia, serif; font-size: 2.14rem; font-weight: 600; color: #141413; margin: 0; line-height: 1.18; letter-spacing: 0.025em; }
 .sx-subtitle { font-size: 0.80rem; color: #75726A; margin-top: 5px; letter-spacing: 0.01em; }
@@ -551,6 +553,7 @@ def badge_for_effect(eff: str) -> str:
 
 
 flush_toast()
+st.session_state["_sx_last_full_run_ts"] = datetime.now().timestamp()
 
 # ==========================================
 # 4. Google Sheets 数据存取与安全门禁
@@ -591,11 +594,11 @@ def _clean_sheet_df(raw_df, cols):
     return df
 
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=120, show_spinner=False)
 def load_data():
     cols = ["Date", "Ticker", "Action", "Shares", "Price", "Reason"]
     try:
-        df = _clean_sheet_df(conn.read(ttl=600), cols)
+        df = _clean_sheet_df(conn.read(ttl=120), cols)
         if df.empty:
             return pd.DataFrame(columns=cols + ["_row_id"])
         df["_row_id"] = np.arange(len(df), dtype=int)
@@ -692,7 +695,7 @@ def clear_all_data():
 
 
 # ==========================================
-# 5. 时区安全多市场行情与汇率引擎
+# 5. 时区安全多市场行情、60s 实时报价覆盖与汇率引擎
 # ==========================================
 def _positive(x):
     try:
@@ -702,15 +705,29 @@ def _positive(x):
         return None
 
 
-def _to_local_date_index(idx) -> pd.DatetimeIndex:
+def _market_tz_for_ticker(ticker: str) -> str:
+    mkt = get_market_meta(ticker)["market"]
+    if mkt == "HK":
+        return "Asia/Hong_Kong"
+    if mkt == "CN":
+        return "Asia/Shanghai"
+    return "America/New_York"
+
+
+def _to_local_date_index(idx, mkt_tz: str = None) -> pd.DatetimeIndex:
     dates = []
     for ts in idx:
         t = pd.Timestamp(ts)
+        if mkt_tz and t.tzinfo is not None:
+            try:
+                t = t.tz_convert(mkt_tz)
+            except Exception:
+                pass
         dates.append(pd.Timestamp(year=t.year, month=t.month, day=t.day))
     return pd.DatetimeIndex(dates)
 
 
-def _extract_yf_field(raw: pd.DataFrame, field: str, tickers_list: list) -> pd.DataFrame:
+def _extract_yf_field(raw: pd.DataFrame, field: str, tickers_list: list, mkt_tz: str = None) -> pd.DataFrame:
     if raw is None or raw.empty:
         return pd.DataFrame()
     out = pd.DataFrame()
@@ -732,26 +749,237 @@ def _extract_yf_field(raw: pd.DataFrame, field: str, tickers_list: list) -> pd.D
         return pd.DataFrame()
     if len(tickers_list) == 1 and len(out.columns) == 1:
         out.columns = [tickers_list[0]]
-    out.index = _to_local_date_index(out.index)
+    out.index = _to_local_date_index(out.index, mkt_tz=mkt_tz)
     out = out[~out.index.duplicated(keep="last")].sort_index()
     return out
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def _download_group_history(tickers_tuple: tuple, start_date_str: str):
+@st.cache_data(ttl=900, show_spinner=False)
+def _fetch_group_history_cached(tickers_tuple: tuple, start_date_str: str, mkt_tz: str) -> pd.DataFrame:
+    start_ts = pd.to_datetime(start_date_str)
+    buffer_date = (start_ts - pd.Timedelta(days=20)).strftime("%Y-%m-%d")
+    t_list = list(tickers_tuple)
+    out = pd.DataFrame()
+    try:
+        raw = yf.download(t_list, start=buffer_date, auto_adjust=True, progress=False, threads=True)
+        out = _extract_yf_field(raw, "Close", t_list, mkt_tz=mkt_tz)
+    except Exception:
+        out = pd.DataFrame()
+
+    # 单票兜底补偿：防止批量 yf.download 在共享云端 IP 下个别标的限流丢列
+    missing = [t for t in t_list if (out.empty or t not in out.columns or out[t].dropna().empty)]
+    for t_miss in missing:
+        try:
+            h_single = yf.Ticker(t_miss).history(start=buffer_date, interval="1d", auto_adjust=True)
+            if h_single is not None and not h_single.empty and "Close" in h_single.columns:
+                s = pd.to_numeric(h_single["Close"], errors="coerce").dropna()
+                if not s.empty:
+                    s.index = _to_local_date_index(s.index, mkt_tz=mkt_tz)
+                    s = s[~s.index.duplicated(keep="last")].sort_index()
+                    if out.empty:
+                        out = s.to_frame(name=t_miss)
+                    else:
+                        out = out.reindex(out.index.union(s.index)).sort_index()
+                        out[t_miss] = s
+        except Exception:
+            pass
+
+    if out.empty or out.dropna(how="all").empty:
+        raise RuntimeError("Empty market history; skip caching")
+    return out
+
+
+def _download_group_history(tickers_tuple: tuple, start_date_str: str, mkt_tz: str = "America/New_York"):
     if not tickers_tuple:
         return pd.DataFrame()
-    start_ts = pd.to_datetime(start_date_str)
-    buffer_date = (start_ts - pd.Timedelta(days=400)).strftime("%Y-%m-%d")
-    t_list = list(tickers_tuple)
     try:
-        raw = yf.download(t_list, start=buffer_date, auto_adjust=True, progress=False)
+        return _fetch_group_history_cached(tickers_tuple, start_date_str, mkt_tz)
     except Exception:
         return pd.DataFrame()
-    return _extract_yf_field(raw, "Close", t_list)
 
 
-@st.cache_data(ttl=600, show_spinner=False)
+def get_currently_open_tickers(df_trans: pd.DataFrame) -> list:
+    if df_trans is None or df_trans.empty:
+        return []
+    net_map = {}
+    for _, r in df_trans.iterrows():
+        t = str(r["Ticker"])
+        a = str(r["Action"]).upper().strip()
+        if not t or t == "CASH" or a in ("DEPOSIT", "WITHDRAW"):
+            continue
+        qty = abs(float(r["Shares"]))
+        is_sell = (a == "SELL") or (a != "BUY" and float(r["Shares"]) < 0)
+        net_map[t] = net_map.get(t, 0.0) + (-qty if is_sell else qty)
+    return sorted([t for t, sh in net_map.items() if abs(sh) >= 0.5])
+
+
+def _probe_single_live_quote(ticker: str, include_prepost: bool = False):
+    t = normalize_ticker(ticker)
+    if not t or t == "CASH":
+        return None
+    meta = get_market_meta(t)
+    mkt = meta["market"]
+    mkt_tz = _market_tz_for_ticker(t)
+    tk = yf.Ticker(t)
+    now_mkt = pd.Timestamp.now(tz=mkt_tz)
+    mins_now = now_mkt.hour * 60 + now_mkt.minute
+    is_wkday = now_mkt.weekday() < 5
+    today_mkt_str = f"{now_mkt.year:04d}-{now_mkt.month:02d}-{now_mkt.day:02d}"
+
+    if mkt == "US":
+        in_reg_window = is_wkday and (570 <= mins_now <= 975)
+    elif mkt == "HK":
+        in_reg_window = is_wkday and (570 <= mins_now <= 985)
+    else:
+        in_reg_window = is_wkday and (565 <= mins_now <= 915)
+
+    use_ext = bool(include_prepost) and (mkt == "US")
+
+    def _read_intraday(iv: str, prepost_flag: bool):
+        try:
+            h = tk.history(period="5d", interval=iv, prepost=prepost_flag, auto_adjust=True)
+            if h is not None and not h.empty and "Close" in h.columns:
+                s = pd.to_numeric(h["Close"], errors="coerce").dropna()
+                if not s.empty:
+                    px = _positive(s.iloc[-1])
+                    if px:
+                        ts = pd.Timestamp(s.index[-1])
+                        loc_ts = ts.tz_convert(mkt_tz) if ts.tzinfo is not None else ts
+                        bj_ts = ts.tz_convert("Asia/Shanghai") if ts.tzinfo is not None else ts
+                        dt_s = f"{loc_ts.year:04d}-{loc_ts.month:02d}-{loc_ts.day:02d}"
+                        bj_s = f"{bj_ts.month:02d}-{bj_ts.day:02d} {bj_ts.hour:02d}:{bj_ts.minute:02d}"
+                        bar_mins = loc_ts.hour * 60 + loc_ts.minute
+                        if mkt == "US":
+                            if 570 <= bar_mins < 960:
+                                src = "美股盘中"
+                            elif bar_mins < 570:
+                                src = "美股盘前" if prepost_flag else "美股收盘"
+                            else:
+                                src = "美股盘后" if prepost_flag else "美股收盘"
+                        else:
+                            src = f"{meta['market_cn']}盘中" if in_reg_window else f"{meta['market_cn']}最新"
+                        return {
+                            "ticker": t,
+                            "price": float(px),
+                            "mkt_date": dt_s,
+                            "source": src,
+                            "quote_time_bj": bj_s,
+                            "bar_mins": bar_mins,
+                        }
+        except Exception:
+            pass
+        return None
+
+    def _read_daily_close():
+        try:
+            h1d = tk.history(period="10d", interval="1d", prepost=False, auto_adjust=True)
+            if h1d is not None and not h1d.empty and "Close" in h1d.columns:
+                s1d = pd.to_numeric(h1d["Close"], errors="coerce").dropna()
+                if not s1d.empty:
+                    px_d = _positive(s1d.iloc[-1])
+                    if px_d:
+                        ts_d = pd.Timestamp(s1d.index[-1])
+                        loc_d = ts_d.tz_convert(mkt_tz) if ts_d.tzinfo is not None else ts_d
+                        dt_s = f"{loc_d.year:04d}-{loc_d.month:02d}-{loc_d.day:02d}"
+                        return {
+                            "ticker": t,
+                            "price": float(px_d),
+                            "mkt_date": dt_s,
+                            "source": f"{meta['market_cn']}盘中" if in_reg_window else f"{meta['market_cn']}收盘",
+                            "quote_time_bj": dt_s[5:],
+                            "bar_mins": 960,
+                        }
+        except Exception:
+            pass
+        return None
+
+    # 1) 美股开启盘前/盘后：优先取 1m 含盘前盘后最新成交；若当日无盘后成交则对齐官方收盘拍卖价
+    if use_ext:
+        q_ext = _read_intraday("1m", True) or _read_intraday("5m", True)
+        if q_ext:
+            if 958 <= q_ext["bar_mins"] <= 960:
+                q_d = _read_daily_close()
+                if q_d and q_d["mkt_date"] >= q_ext["mkt_date"]:
+                    return q_d
+            return q_ext
+
+    # 2) 常规交易时段盘中：优先取 1m / 5m 实时连续竞价成交
+    if in_reg_window:
+        q_intra = _read_intraday("1m", False) or _read_intraday("5m", False)
+        if q_intra:
+            return q_intra
+
+    # 3) 休市 / 收盘后：优先取官方收盘价 (1d)，若刚收盘日线尚未滚动则用当日 1m 收盘兜底
+    q_close = _read_daily_close()
+    if q_close:
+        if is_wkday and mins_now > 960 and q_close["mkt_date"] < today_mkt_str:
+            q_intra_fb = _read_intraday("1m", False) or _read_intraday("5m", False)
+            if q_intra_fb and q_intra_fb["mkt_date"] > q_close["mkt_date"]:
+                return q_intra_fb
+        return q_close
+
+    q_any = _read_intraday("1m", False) or _read_intraday("5m", False)
+    if q_any:
+        return q_any
+
+    try:
+        fi = tk.fast_info
+        fi_px = _positive(getattr(fi, "last_price", None)) or _positive(getattr(fi, "previous_close", None))
+        if fi_px:
+            ref_dt = now_mkt
+            if ref_dt.weekday() == 5:
+                ref_dt -= pd.Timedelta(days=1)
+            elif ref_dt.weekday() == 6:
+                ref_dt -= pd.Timedelta(days=2)
+            dt_s = f"{ref_dt.year:04d}-{ref_dt.month:02d}-{ref_dt.day:02d}"
+            return {
+                "ticker": t,
+                "price": float(fi_px),
+                "mkt_date": dt_s,
+                "source": f"{meta['market_cn']}快照",
+                "quote_time_bj": "",
+                "bar_mins": 960,
+            }
+    except Exception:
+        pass
+    return None
+
+
+@st.cache_data(ttl=55, show_spinner=False)
+def _fetch_live_quotes_cached(tickers_tuple: tuple, include_prepost: bool) -> dict:
+    if not tickers_tuple:
+        return {}
+    results = {}
+    max_w = min(6, max(1, len(tickers_tuple)))
+    with ThreadPoolExecutor(max_workers=max_w) as pool:
+        fut_map = {pool.submit(_probe_single_live_quote, t, include_prepost): t for t in tickers_tuple}
+        for fut in as_completed(fut_map):
+            t_k = fut_map[fut]
+            try:
+                res = fut.result()
+                if res and res.get("price", 0) > 0:
+                    results[t_k] = res
+            except Exception:
+                pass
+    if not results:
+        raise RuntimeError("Empty live spot quotes; skip caching")
+    bj_now = pd.Timestamp.now(tz="Asia/Shanghai").strftime("%H:%M:%S")
+    return {"quotes": results, "synced_at_bj": bj_now}
+
+
+def fetch_live_spot_quotes(tickers_list: list, include_prepost: bool = False):
+    clean_t = tuple(sorted({normalize_ticker(t) for t in tickers_list if t and normalize_ticker(t) != "CASH"}))
+    now_s = pd.Timestamp.now(tz="Asia/Shanghai").strftime("%H:%M:%S")
+    if not clean_t:
+        return {}, now_s
+    try:
+        payload = _fetch_live_quotes_cached(clean_t, bool(include_prepost))
+        return payload.get("quotes", {}), payload.get("synced_at_bj", now_s)
+    except Exception:
+        return {}, now_s
+
+
+@st.cache_data(ttl=120, show_spinner=False)
 def get_spot_fx_per_usd() -> dict:
     rates = DEFAULT_FX_PER_USD.copy()
     pairs = [("HKD", "USDHKD=X"), ("CNY", "USDCNY=X")]
@@ -775,7 +1003,7 @@ def get_spot_fx_per_usd() -> dict:
     return rates
 
 
-def get_market_bundle(tickers: list, start_date):
+def get_market_bundle(tickers: list, start_date, open_tickers: list = None, include_prepost: bool = False):
     clean_tickers = sorted({normalize_ticker(t) for t in tickers if t and normalize_ticker(t) != "CASH"} | {"SPY"})
     us_list, hk_list, cn_list = [], [], []
     for t in clean_tickers:
@@ -789,12 +1017,16 @@ def get_market_bundle(tickers: list, start_date):
 
     start_str = str(pd.to_datetime(start_date).date())
     close_parts = []
-    with st.spinner("正在同步多市场行情与汇率..."):
-        for grp in (us_list, hk_list, cn_list):
+    live_targets = sorted({normalize_ticker(t) for t in (open_tickers or []) if t and normalize_ticker(t) != "CASH"} | {"SPY"})
+
+    with st.spinner("正在同步实时行情与汇率..."):
+        for grp, tz_g in ((us_list, "America/New_York"), (hk_list, "Asia/Hong_Kong"), (cn_list, "Asia/Shanghai")):
             if grp:
-                c_df = _download_group_history(tuple(grp), start_str)
+                c_df = _download_group_history(tuple(grp), start_str, mkt_tz=tz_g)
                 if not c_df.empty:
                     close_parts.append(c_df)
+
+        live_quotes, synced_at_bj = fetch_live_spot_quotes(live_targets, include_prepost=include_prepost)
 
         fx_df = pd.DataFrame()
         fx_needed = []
@@ -803,21 +1035,41 @@ def get_market_bundle(tickers: list, start_date):
         if cn_list:
             fx_needed.append("USDCNY=X")
         if fx_needed:
-            fx_raw = _download_group_history(tuple(fx_needed), start_str)
+            fx_raw = _download_group_history(tuple(fx_needed), start_str, mkt_tz="Asia/Hong_Kong")
             if not fx_raw.empty:
                 fx_df = fx_raw.copy()
 
     if close_parts:
         merged_close = pd.concat(close_parts, axis=1).sort_index()
         merged_close = merged_close[~merged_close.index.duplicated(keep="last")]
-        non_empty = merged_close.dropna(how="all")
-        if not non_empty.empty:
-            last_real_date = non_empty.index.max()
-            daily_idx = pd.date_range(start=non_empty.index.min(), end=last_real_date, freq="D")
-            price_data = merged_close.reindex(daily_idx).ffill()
-            st.session_state["_last_price_data"] = price_data
-        else:
-            price_data = st.session_state.get("_last_price_data", pd.DataFrame())
+    else:
+        merged_close = st.session_state.get("_last_raw_close", pd.DataFrame()).copy()
+
+    # 将 60s 级在途持仓 + SPY 最新实时报价覆盖写入对应交易日，确保终端净值与市价 100% 同步
+    if live_quotes:
+        for t_q, q_info in live_quotes.items():
+            px_q = q_info.get("price")
+            dt_q_s = q_info.get("mkt_date")
+            if not px_q or px_q <= 0 or not dt_q_s:
+                continue
+            dt_q = pd.Timestamp(dt_q_s).normalize()
+            if merged_close.empty:
+                merged_close = pd.DataFrame({t_q: [float(px_q)]}, index=pd.DatetimeIndex([dt_q]))
+            else:
+                if dt_q not in merged_close.index:
+                    merged_close = merged_close.reindex(merged_close.index.union(pd.DatetimeIndex([dt_q]))).sort_index()
+                if t_q not in merged_close.columns:
+                    merged_close[t_q] = np.nan
+                merged_close.loc[merged_close.index >= dt_q, t_q] = np.nan
+                merged_close.loc[dt_q, t_q] = float(px_q)
+
+    non_empty = merged_close.dropna(how="all") if not merged_close.empty else pd.DataFrame()
+    if not non_empty.empty:
+        st.session_state["_last_raw_close"] = non_empty.copy()
+        last_real_date = non_empty.index.max()
+        daily_idx = pd.date_range(start=non_empty.index.min(), end=last_real_date, freq="D")
+        price_data = non_empty.reindex(daily_idx).ffill()
+        st.session_state["_last_price_data"] = price_data
     else:
         price_data = st.session_state.get("_last_price_data", pd.DataFrame())
 
@@ -832,74 +1084,26 @@ def get_market_bundle(tickers: list, start_date):
         elif not fx_clean.index.empty:
             fx_clean[ccy] = spot_fx[ccy]
 
-    return price_data, fx_clean, spot_fx
+    return price_data, fx_clean, spot_fx, live_quotes, synced_at_bj
 
 
 @st.cache_data(ttl=25, show_spinner=False)
-def get_anytime_price(ticker: str):
+def _get_anytime_price_cached(t: str, use_pp: bool):
+    q = _probe_single_live_quote(t, include_prepost=use_pp)
+    if q and q.get("price", 0) > 0:
+        return float(q["price"]), str(q.get("source", "最新成交"))
+    raise RuntimeError("No live price; skip caching")
+
+
+def get_anytime_price(ticker: str, include_prepost: bool = None):
     t = normalize_ticker(ticker)
     if not t or t == "CASH":
         return 1.0, "美元本金"
-    meta = get_market_meta(t)
-    mkt = meta["market"]
-    tk = yf.Ticker(t)
-
-    if mkt == "US":
-        try:
-            h = tk.history(period="2d", interval="1m", prepost=True, auto_adjust=True)
-            if h is not None and not h.empty:
-                s = h["Close"].dropna()
-                if not s.empty:
-                    px = _positive(s.iloc[-1])
-                    if px:
-                        ts = s.index[-1]
-                        try:
-                            et = ts.tz_convert("America/New_York")
-                            mins = et.hour * 60 + et.minute
-                            in_reg = (et.weekday() < 5) and (570 <= mins < 960)
-                            return px, ("美股盘中" if in_reg else "盘前/盘后")
-                        except Exception:
-                            return px, "最新成交"
-        except Exception:
-            pass
-
-    last = prev = None
+    use_pp = bool(st.session_state.get("_sx_prepost", False)) if include_prepost is None else bool(include_prepost)
     try:
-        fi = tk.fast_info
-        last = _positive(getattr(fi, "last_price", None))
-        prev = _positive(getattr(fi, "previous_close", None))
+        return _get_anytime_price_cached(t, use_pp)
     except Exception:
-        pass
-
-    if mkt in ("HK", "CN"):
-        try:
-            h_intra = tk.history(period="2d", interval="5m", prepost=False, auto_adjust=True)
-            if h_intra is not None and not h_intra.empty:
-                s = h_intra["Close"].dropna()
-                if not s.empty:
-                    px = _positive(s.iloc[-1])
-                    if px:
-                        return px, f"{meta['market_cn']}最新"
-        except Exception:
-            pass
-
-    if last:
-        return last, f"{meta['market_cn']}最新"
-
-    try:
-        h5 = tk.history(period="10d", interval="1d", auto_adjust=True, prepost=False)
-        if h5 is not None and not h5.empty:
-            s = h5["Close"].dropna()
-            if not s.empty:
-                px = _positive(s.iloc[-1])
-                if px:
-                    return px, "最近收盘"
-    except Exception:
-        pass
-
-    if prev:
-        return prev, "昨收"
-    return 0.0, "手动输入"
+        return 0.0, "手动输入"
 
 
 # ==========================================
@@ -1351,11 +1555,13 @@ def render_holdings_html_table(rows_list: list) -> str:
         else:
             sh_html = fmt_shares(r["Shares"])
             cur_s = f'{sym}{r["LocalPx"]:,.{px_dec}f}'
+            q_tip = h_esc(r.get("QuoteTip", ""))
+            tip_attr = f' title="{q_tip}"' if q_tip else ""
             if r.get("VWAP") is not None:
                 vw_s = f'{sym}{r["VWAP"]:,.{px_dec}f}'
-                px_html = f'<span style="color:#8A877E;">{vw_s} →</span> <b>{cur_s}</b>'
+                px_html = f'<span style="color:#8A877E;">{vw_s} →</span> <b{tip_attr}>{cur_s}</b>'
             else:
-                px_html = f'<b>{cur_s}</b>'
+                px_html = f'<b{tip_attr}>{cur_s}</b>'
 
         mv_html = fmt_money_html(r["Value"], 0, "$", signed=False)
         w_val = float(r["Pct"])
@@ -1660,9 +1866,16 @@ if not df_trans.empty:
 else:
     st.session_state["sys_start_date"] = date.today()
 
+_use_prepost_quotes = bool(st.session_state.get("_sx_prepost", False))
 if not df_trans.empty:
     stock_tickers = df_trans[df_trans["Ticker"] != "CASH"]["Ticker"].unique().tolist()
-    price_data, fx_data, spot_fx = get_market_bundle(stock_tickers, st.session_state["sys_start_date"])
+    active_open_tkrs = get_currently_open_tickers(df_trans)
+    price_data, fx_data, spot_fx, live_quotes_map, quotes_synced_bj = get_market_bundle(
+        stock_tickers,
+        st.session_state["sys_start_date"],
+        open_tickers=active_open_tkrs,
+        include_prepost=_use_prepost_quotes,
+    )
     df_nav_full, daily_snapshots, df_tx_enriched = calculate_full_history(
         df_trans, price_data, fx_data, spot_fx, st.session_state["sys_start_date"]
     )
@@ -1671,6 +1884,8 @@ else:
     price_data = pd.DataFrame()
     fx_data = pd.DataFrame()
     spot_fx = get_spot_fx_per_usd()
+    live_quotes_map = {}
+    quotes_synced_bj = pd.Timestamp.now(tz="Asia/Shanghai").strftime("%H:%M:%S")
     df_nav_full = pd.DataFrame()
     daily_snapshots = {}
     df_tx_enriched = pd.DataFrame()
@@ -1749,12 +1964,21 @@ with st.sidebar:
 
     if st.button("↻ 同步行情与云端账本", use_container_width=True):
         load_data.clear()
-        _download_group_history.clear()
+        _fetch_group_history_cached.clear()
+        _fetch_live_quotes_cached.clear()
         get_spot_fx_per_usd.clear()
-        get_anytime_price.clear()
+        _get_anytime_price_cached.clear()
         st.session_state.pop("_last_price_data", None)
-        queue_toast("已同步最新行情与云端流水")
+        st.session_state.pop("_last_raw_close", None)
+        queue_toast("已强制刷新最新实时股价、汇率与云端账本")
         st.rerun()
+
+    _tg_fn = getattr(st, "toggle", st.checkbox)
+    sg_c1, sg_c2 = st.columns(2)
+    with sg_c1:
+        auto_refresh_on = _tg_fn("60s 自动刷新", value=True, key="_sx_auto_refresh")
+    with sg_c2:
+        _tg_fn("美股盘前/盘后", value=False, key="_sx_prepost")
 
     configured_pin = _get_configured_pin()
     desk_unlocked = True
@@ -1962,6 +2186,9 @@ with st.sidebar:
                 else:
                     mkt_hint = "AUTO"
 
+                if st.session_state.pop("_reset_order_tkr", False):
+                    st.session_state["_raw_tkr_input"] = ""
+
                 c_d, c_t = st.columns([1.05, 1.15])
                 with c_d:
                     tx_date = st.date_input("日期", date.today())
@@ -1971,6 +2198,7 @@ with st.sidebar:
                         value="",
                         placeholder="NVDA / 0700 / 300308",
                         disabled=is_cash_op,
+                        key="_raw_tkr_input",
                     )
 
                 tx_ticker = "CASH" if is_cash_op else normalize_ticker(raw_ticker, mkt_hint)
@@ -2143,6 +2371,7 @@ with st.sidebar:
                         if save_transaction(row_to_save):
                             st.session_state["show_preview"] = False
                             st.session_state.pop("temp_trade", None)
+                            st.session_state["_reset_order_tkr"] = True
                             queue_toast(f"已写入：{t['Ticker']}")
                             st.rerun()
                     if b2.button("取消", use_container_width=True):
@@ -2322,11 +2551,15 @@ w_long_bar = long_mv_now / tot_bar * 100.0
 w_short_bar = short_mv_now / tot_bar * 100.0
 w_cash_bar = max(cash_now, 0.0) / tot_bar * 100.0
 
+quote_mode_lbl = "实时行情(含盘前盘后)" if _use_prepost_quotes else "实时行情"
 masthead_html = (
     f'<div class="sx-masthead">'
     f'<div class="sx-eyebrow-row">'
     f'<span>SONGXI CAPITAL &nbsp;·&nbsp; GLOBAL TMT LONG / SHORT</span>'
-    f'<span class="sx-fx-meta">{date_str} &nbsp;·&nbsp; USD/HKD {spot_fx["HKD"]:.2f} &nbsp;·&nbsp; USD/CNY {spot_fx["CNY"]:.2f}</span>'
+    f'<span class="sx-fx-meta"><span class="sx-live-dot"></span><span>{quote_mode_lbl} {h_esc(quotes_synced_bj)}</span>'
+    f'<span>·</span><span>估值 {date_str}</span>'
+    f'<span>·</span><span>USD/HKD {spot_fx["HKD"]:.2f}</span>'
+    f'<span>·</span><span>USD/CNY {spot_fx["CNY"]:.2f}</span></span>'
     f'</div>'
     f'<div class="sx-hero-row">'
     f'<div>'
@@ -2376,6 +2609,15 @@ masthead_html = (
     f'</div>'
 )
 st.markdown(masthead_html, unsafe_allow_html=True)
+latest_snap_obj = daily_snapshots.get(latest_dt, {})
+latest_open_tkrs = set(latest_snap_obj.get("holdings", {}).keys())
+latest_stale_open = sorted(t for t in latest_snap_obj.get("stale_tickers", set()) if t in latest_open_tkrs)
+if latest_stale_open:
+    st.warning(
+        "行情提示：以下在途标的暂未获取到最新实时报价（当前暂沿用最近收盘或成交价估值）："
+        + "、".join(latest_stale_open)
+        + "。可点击左侧「↻ 同步行情与云端账本」重试。"
+    )
 
 
 # ==========================================
@@ -2854,6 +3096,12 @@ with tab2:
             item["PnL_Pct"] = np.nan
             item["PnL_USD"] = np.nan
             item["Thesis"] = latest_reason_map.get(tkr, "") if tkr != "CASH" else ""
+            q_live = live_quotes_map.get(tkr) if tkr != "CASH" else None
+            if q_live:
+                qt_t = f" ({q_live['quote_time_bj']})" if q_live.get("quote_time_bj") else ""
+                item["QuoteTip"] = f"数据源: {q_live.get('source', '最新行情')}{qt_t}"
+            else:
+                item["QuoteTip"] = ""
             if tkr != "CASH":
                 c_info = vwap_map.get(tkr)
                 cur_loc = float(r_pos["LocalPx"])
@@ -3461,3 +3709,20 @@ st.markdown(
     f'</div>',
     unsafe_allow_html=True,
 )
+
+# 60s 无感实时行情心跳：在用户未处于任何表单/输入编辑态时自动刷新最新市价
+_is_user_editing = (
+    bool(st.session_state.get("_sx_edit_hold_open", False))
+    or bool(st.session_state.get("_sx_edit_blotter_open", False))
+    or bool(st.session_state.get("show_preview", False))
+    or bool(st.session_state.get("_close_sel_tkrs"))
+    or bool(str(st.session_state.get("_raw_tkr_input", "")).strip())
+)
+if auto_refresh_on and (not _is_user_editing) and hasattr(st, "fragment"):
+    @st.fragment(run_every=60)
+    def _sx_live_quote_heartbeat():
+        last_full = float(st.session_state.get("_sx_last_full_run_ts", datetime.now().timestamp()))
+        if datetime.now().timestamp() - last_full >= 52.0:
+            st.rerun()
+
+    _sx_live_quote_heartbeat()
