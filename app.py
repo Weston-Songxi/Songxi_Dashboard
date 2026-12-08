@@ -798,19 +798,40 @@ def _download_group_history(tickers_tuple: tuple, start_date_str: str, mkt_tz: s
         return pd.DataFrame()
 
 
+def _is_closing_dust(prev_sh: float, new_sh: float, px_usd: float = 0.0) -> bool:
+    if abs(new_sh) <= 1e-6:
+        return True
+    is_shrinking_or_crossed = (abs(prev_sh) > 1e-6) and (
+        (prev_sh * new_sh < 0) or (abs(new_sh) < abs(prev_sh) - 1e-6)
+    )
+    if is_shrinking_or_crossed and abs(new_sh) < 0.5:
+        if px_usd <= 0 or (abs(new_sh) * px_usd) < 100.0:
+            return True
+    return False
+
+
 def get_currently_open_tickers(df_trans: pd.DataFrame) -> list:
     if df_trans is None or df_trans.empty:
         return []
+    work = df_trans.copy()
+    work["Date_Norm"] = pd.to_datetime(work["Date"], errors="coerce").dt.normalize()
+    work["_seq"] = np.arange(len(work))
+    work = work.sort_values(["Date_Norm", "_seq"], kind="mergesort")
     net_map = {}
-    for _, r in df_trans.iterrows():
+    for _, r in work.iterrows():
         t = str(r["Ticker"])
         a = str(r["Action"]).upper().strip()
         if not t or t == "CASH" or a in ("DEPOSIT", "WITHDRAW"):
             continue
         qty = abs(float(r["Shares"]))
+        p_loc = float(r["Price"])
+        ccy = get_market_meta(t)["ccy"]
+        px_u_est = p_loc / DEFAULT_FX_PER_USD.get(ccy, 1.0) if p_loc > 0 else 0.0
         is_sell = (a == "SELL") or (a != "BUY" and float(r["Shares"]) < 0)
-        net_map[t] = net_map.get(t, 0.0) + (-qty if is_sell else qty)
-    return sorted([t for t, sh in net_map.items() if abs(sh) >= 0.5])
+        prev_sh = net_map.get(t, 0.0)
+        raw_new = prev_sh + (-qty if is_sell else qty)
+        net_map[t] = 0.0 if _is_closing_dust(prev_sh, raw_new, px_u_est) else raw_new
+    return sorted([t for t, sh in net_map.items() if abs(sh) > 1e-6])
 
 
 def _probe_single_live_quote(ticker: str, include_prepost: bool = False):
@@ -912,7 +933,8 @@ def _probe_single_live_quote(ticker: str, include_prepost: bool = False):
     # 3) 休市 / 收盘后：优先取官方收盘价 (1d)，若刚收盘日线尚未滚动则用当日 1m 收盘兜底
     q_close = _read_daily_close()
     if q_close:
-        if is_wkday and mins_now > 960 and q_close["mkt_date"] < today_mkt_str:
+        close_mins = 900 if mkt == "CN" else 960
+        if is_wkday and mins_now > close_mins and q_close["mkt_date"] < today_mkt_str:
             q_intra_fb = _read_intraday("1m", False) or _read_intraday("5m", False)
             if q_intra_fb and q_intra_fb["mkt_date"] > q_close["mkt_date"]:
                 return q_intra_fb
@@ -1068,7 +1090,7 @@ def get_market_bundle(tickers: list, start_date, open_tickers: list = None, incl
         st.session_state["_last_raw_close"] = non_empty.copy()
         last_real_date = non_empty.index.max()
         daily_idx = pd.date_range(start=non_empty.index.min(), end=last_real_date, freq="D")
-        price_data = non_empty.reindex(daily_idx).ffill()
+        price_data = non_empty.reindex(daily_idx).ffill(limit=12)
         st.session_state["_last_price_data"] = price_data
     else:
         price_data = st.session_state.get("_last_price_data", pd.DataFrame())
@@ -1081,8 +1103,9 @@ def get_market_bundle(tickers: list, start_date, open_tickers: list = None, incl
             s = pd.to_numeric(fx_df[sym], errors="coerce")
             s = s.where((s >= lo) & (s <= hi), np.nan)
             fx_clean[ccy] = s.reindex(fx_clean.index).ffill().bfill().fillna(spot_fx[ccy])
+            fx_clean.iloc[-1, fx_clean.columns.get_loc(ccy)] = float(spot_fx[ccy])
         elif not fx_clean.index.empty:
-            fx_clean[ccy] = spot_fx[ccy]
+            fx_clean[ccy] = float(spot_fx[ccy])
 
     return price_data, fx_clean, spot_fx, live_quotes, synced_at_bj
 
@@ -1118,7 +1141,7 @@ def _fx_mult_on_day(ccy: str, d_norm: pd.Timestamp, fx_data: pd.DataFrame, spot_
             v = fx_data.loc[d_norm, ccy]
             if pd.notna(v) and float(v) > 0:
                 per_usd = float(v)
-        else:
+        elif d_norm < fx_data.index[-1]:
             prior = fx_data.index[fx_data.index <= d_norm]
             if not prior.empty:
                 v = fx_data.loc[prior[-1], ccy]
@@ -1128,30 +1151,34 @@ def _fx_mult_on_day(ccy: str, d_norm: pd.Timestamp, fx_data: pd.DataFrame, spot_
 
 
 def _order_priority(row) -> int:
-    t = row["Ticker"]
+    t = str(row["Ticker"])
     s = float(row["Shares"])
-    a = str(row["Action"]).upper()
-    if t == "CASH":
-        return 0 if (s > 0 and a != "WITHDRAW") else 2
+    a = str(row["Action"]).upper().strip()
+    if t == "CASH" or a in ("DEPOSIT", "WITHDRAW"):
+        if a == "WITHDRAW":
+            return 2
+        if a == "DEPOSIT":
+            return 0
+        return 0 if s >= 0 else 2
     return 1
 
 
 def _classify_trade_effect(prev_sh: float, new_sh: float) -> str:
-    if abs(prev_sh) < 0.5:
+    if abs(prev_sh) <= 1e-6:
         return "建仓做多" if new_sh > 0 else "建仓做空"
-    if prev_sh >= 0.5:
+    if prev_sh > 1e-6:
         if new_sh > prev_sh:
             return "加仓多头"
-        if new_sh >= 0.5:
+        if new_sh > 1e-6:
             return "减仓多头"
-        if abs(new_sh) < 0.5:
+        if abs(new_sh) <= 1e-6:
             return "平多清仓"
         return "反手做空"
     if new_sh < prev_sh:
         return "加仓空头"
-    if new_sh <= -0.5:
+    if new_sh < -1e-6:
         return "减仓空头"
-    if abs(new_sh) < 0.5:
+    if abs(new_sh) <= 1e-6:
         return "平空清仓"
     return "反手做多"
 
@@ -1187,18 +1214,24 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
     last_px_local = {}
     enriched_tx_rows = []
 
-    def exec_row(row, d_ref):
+    def exec_row(row, d_ref, nav_override=None):
         nonlocal cash_usd, paid_in_usd, units, prev_unit_nav
-        t = row["Ticker"]
+        t = str(row["Ticker"])
         s = float(row["Shares"])
         p_local = float(row["Price"])
-        a = str(row["Action"]).upper()
+        a = str(row["Action"]).upper().strip()
         meta = get_market_meta(t)
         fx_mult = _fx_mult_on_day(meta["ccy"], d_ref, fx_data, spot_fx)
 
         if t == "CASH" or a in ("DEPOSIT", "WITHDRAW"):
-            signed_cf = -abs(s) if a == "WITHDRAW" else s
-            nav_ref = prev_unit_nav if (units > 1e-9 and prev_unit_nav > 0) else 1.0
+            if a == "WITHDRAW":
+                signed_cf = -abs(s)
+            elif a == "DEPOSIT":
+                signed_cf = abs(s)
+            else:
+                signed_cf = s
+            base_nav = nav_override if (nav_override is not None and nav_override > 0) else prev_unit_nav
+            nav_ref = base_nav if base_nav > 0 else 1.0
             if signed_cf >= 0:
                 units += signed_cf / nav_ref
             else:
@@ -1225,20 +1258,22 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
         qty = abs(s)
         notional_local = qty * p_local
         notional_usd = notional_local * fx_mult
+        p_usd = p_local * fx_mult
         is_sell = (a == "SELL") or (a not in ("BUY",) and s < 0)
         prev_sh = holdings.get(t, 0.0)
         if is_sell:
             cash_usd += notional_usd
-            new_sh = prev_sh - qty
-            holdings[t] = new_sh
+            raw_new_sh = prev_sh - qty
             signed_sh = -qty
             signed_usd = notional_usd
         else:
             cash_usd -= notional_usd
-            new_sh = prev_sh + qty
-            holdings[t] = new_sh
+            raw_new_sh = prev_sh + qty
             signed_sh = qty
             signed_usd = -notional_usd
+
+        new_sh = 0.0 if _is_closing_dust(prev_sh, raw_new_sh, p_usd) else raw_new_sh
+        holdings[t] = new_sh
 
         effect_lbl = _classify_trade_effect(prev_sh, new_sh)
         enriched_tx_rows.append({
@@ -1246,7 +1281,7 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
             "Shares": signed_sh,
             "Action": "SELL" if is_sell else "BUY",
             "Effect": effect_lbl,
-            "PostShares": 0.0 if abs(new_sh) < 1e-6 else new_sh,
+            "PostShares": 0.0 if abs(new_sh) <= 1e-6 else new_sh,
             "Currency": meta["ccy"],
             "CurrSym": meta["sym"],
             "Market": meta["market_cn"],
@@ -1259,16 +1294,29 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
     for _, r in past_trans.iterrows():
         exec_row(r, r["Date_Norm"])
 
+    first_valid_px = {}
+    last_valid_px = {}
+    if not price_data.empty:
+        for col_c in price_data.columns:
+            fv = price_data[col_c].first_valid_index()
+            lv = price_data[col_c].last_valid_index()
+            if fv is not None:
+                first_valid_px[col_c] = fv
+                last_valid_px[col_c] = lv
+
     nav_rows = []
     daily_snapshots = {}
 
     for d in full_dates:
         d_norm = d.normalize()
+        day_grp = trans_grouped.get_group(d_norm) if d_norm in trans_grouped.groups else None
 
-        if d_norm in trans_grouped.groups:
-            for _, r in trans_grouped.get_group(d_norm).iterrows():
+        # 1) 日初申购 (DEPOSIT) 与日内股票成交 (BUY / SELL)
+        if day_grp is not None:
+            for _, r in day_grp[day_grp["_prio"] < 2].iterrows():
                 exec_row(r, d_norm)
 
+        # 2) 日终盯市估值 (Mark-to-Market)
         stale_set = set()
         if not price_data.empty and d_norm in price_data.index:
             px_row = price_data.loc[d_norm]
@@ -1295,11 +1343,15 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
             p_loc = last_px_local.get(t_h)
             if p_loc is None or p_loc <= 0:
                 continue
-            if (
-                price_data.empty
-                or (t_h not in price_data.columns)
-                or pd.isna(price_data.loc[d_norm, t_h] if d_norm in price_data.index else np.nan)
-            ):
+            fv_t = first_valid_px.get(t_h)
+            lv_t = last_valid_px.get(t_h)
+            is_px_missing = (
+                fv_t is None
+                or d_norm < fv_t
+                or (d_norm in price_data.index and pd.isna(price_data.loc[d_norm, t_h]))
+                or (d_norm not in price_data.index and (lv_t is None or (d_norm - lv_t).days > 12))
+            )
+            if is_px_missing:
                 stale_set.add(t_h)
             ccy = get_market_meta(t_h)["ccy"]
             mv_u = sh * p_loc * fx_today[ccy]
@@ -1311,14 +1363,20 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
             else:
                 short_mv_usd += abs(mv_u)
 
-        total_assets = cash_usd + mkt_val_usd
+        pre_withdraw_assets = cash_usd + mkt_val_usd
         if units > 1e-9:
-            unit_nav = total_assets / units
+            unit_nav = pre_withdraw_assets / units
             if unit_nav > 0:
                 prev_unit_nav = unit_nav
         else:
             unit_nav = prev_unit_nav
 
+        # 3) 日终赎回 (WITHDRAW)：按当日收盘单位净值注销份额，确保出金日 TWR 净值零扭曲
+        if day_grp is not None:
+            for _, r in day_grp[day_grp["_prio"] == 2].iterrows():
+                exec_row(r, d_norm, nav_override=unit_nav)
+
+        total_assets = cash_usd + mkt_val_usd
         cum_pnl = total_assets - paid_in_usd
         spy_val = last_px_local.get("SPY", np.nan)
 
@@ -1374,13 +1432,14 @@ def calculate_vwap_cost_basis(df_tx_enriched: pd.DataFrame, as_of_date=None):
             fx_m = float(row.get("FX_To_USD", 1.0))
             p_usd = p_loc * fx_m
             prev_net = net_shares
-            new_net = prev_net + s
+            raw_new_net = prev_net + s
+            new_net = 0.0 if _is_closing_dust(prev_net, raw_new_net, p_usd) else raw_new_net
 
-            if abs(prev_net) < 1e-6:
+            if abs(prev_net) <= 1e-6:
                 net_shares = new_net
-                open_cost_local = abs(s) * p_loc
-                open_cost_usd = abs(s) * p_usd
-            elif abs(new_net) < 1e-6:
+                open_cost_local = abs(new_net) * p_loc
+                open_cost_usd = abs(new_net) * p_usd
+            elif abs(new_net) <= 1e-6:
                 net_shares = 0.0
                 open_cost_local = 0.0
                 open_cost_usd = 0.0
@@ -1468,6 +1527,7 @@ def calculate_period_attribution(df_tx_enriched, daily_snapshots, start_date, en
 
         cost_buy_usd = 0.0
         proceeds_sell_usd = 0.0
+        add_capital_usd = 0.0
         if not stock_tx.empty:
             t_sub = stock_tx[stock_tx["Ticker"] == t]
             if not t_sub.empty:
@@ -1475,12 +1535,24 @@ def calculate_period_attribution(df_tx_enriched, daily_snapshots, start_date, en
                 sells = t_sub[t_sub["Action"] == "SELL"]
                 cost_buy_usd = float(buys["Notional_USD"].abs().sum())
                 proceeds_sell_usd = float(sells["Notional_USD"].abs().sum())
+                for _, r_sub in t_sub.iterrows():
+                    eff_s = str(r_sub.get("Effect", "") or "")
+                    if eff_s in ("建仓做多", "加仓多头", "建仓做空", "加仓空头"):
+                        add_capital_usd += abs(float(r_sub["Notional_USD"]))
+                    elif eff_s in ("反手做多", "反手做空"):
+                        ps_s = r_sub.get("PostShares", np.nan)
+                        if not pd.isna(ps_s):
+                            add_capital_usd += (
+                                abs(float(ps_s))
+                                * float(r_sub["Price"])
+                                * float(r_sub.get("FX_To_USD", 1.0))
+                            )
 
         net_invest_usd = cost_buy_usd - proceeds_sell_usd
         pnl_usd = (val_e - val_s) - net_invest_usd
-        capital_used = abs(val_s) + cost_buy_usd
-        if capital_used < 1e-6 and proceeds_sell_usd > 0:
-            capital_used = proceeds_sell_usd
+        capital_used = abs(val_s) + add_capital_usd
+        if capital_used < 1e-6:
+            capital_used = max(cost_buy_usd, proceeds_sell_usd)
         roi_pct = (pnl_usd / capital_used * 100.0) if capital_used > 1e-6 else 0.0
         contrib_pct = (pnl_usd / base_capital * 100.0) if abs(base_capital) > 1e-6 else 0.0
 
@@ -1681,7 +1753,7 @@ def render_blotter_html_table(display_df: pd.DataFrame) -> str:
             ps = r.get("PostShares", np.nan)
             if pd.isna(ps):
                 post_s = "—"
-            elif abs(float(ps)) < 0.5:
+            elif abs(float(ps)) <= 1e-6:
                 post_s = '<span class="sx-badge sx-b-cash">已平仓</span>'
             else:
                 post_s = fmt_shares(ps)
@@ -1719,7 +1791,7 @@ def resolve_holdings_thesis_targets(df_tx_enriched: pd.DataFrame, as_of_ts):
         rid = int(r_tx["_row_id"])
         ps_r = r_tx.get("PostShares", np.nan)
         eff_r = str(r_tx.get("Effect", "") or "")
-        if (not pd.isna(ps_r)) and (abs(float(ps_r)) < 0.5):
+        if (not pd.isna(ps_r)) and (abs(float(ps_r)) <= 1e-6):
             latest_reason_map.pop(t_r, None)
             campaign_map.pop(t_r, None)
             continue
@@ -1833,8 +1905,11 @@ def plan_blotter_edits(edited_df: pd.DataFrame, orig_by_rid: dict):
         new_sh = -eff_abs_sh if raw_act in ("SELL", "WITHDRAW") else eff_abs_sh
 
         orig_px = float(orig["Price"])
-        px_changed = (new_tkr != "CASH") and (abs(raw_px_f - orig_px) > 1e-6)
-        new_px = 1.0 if new_tkr == "CASH" else (raw_px_f if px_changed else orig_px)
+        if new_tkr == "CASH":
+            new_px = orig_px if orig["Ticker"] == "CASH" else 1.0
+        else:
+            px_changed = abs(raw_px_f - orig_px) > 1e-6
+            new_px = raw_px_f if px_changed else orig_px
 
         patch = {}
         if new_dt_s != orig["Date"]:
@@ -2208,18 +2283,20 @@ with st.sidebar:
                 fx_per_usd = float(spot_fx.get(ccy, 1.0))
                 fx_to_usd_now = 1.0 / fx_per_usd if fx_per_usd > 0 else 1.0
 
+                is_hk_ord = (mkt_hint == "HK") or (meta["market"] == "HK")
+                px_dec_ord = 3 if is_hk_ord else 2
                 fetched_px = 0.0
                 if tx_ticker and tx_ticker != "CASH":
                     fetched_px, px_src = get_anytime_price(tx_ticker)
                     fx_txt = "" if ccy == "USD" else f" · 汇率 {fx_per_usd:.2f}"
-                    px_txt = f"{sym}{fetched_px:,.2f} ({h_esc(px_src)})" if fetched_px > 0 else "请手动输入成交价"
+                    px_txt = f"{sym}{fetched_px:,.{px_dec_ord}f} ({h_esc(px_src)})" if fetched_px > 0 else "请手动输入成交价"
                     held_now = float(current_holdings.get(tx_ticker, 0.0))
                     held_mv_u = float(current_pos_usd.get(tx_ticker, 0.0))
-                    if abs(held_now) >= 0.5:
+                    if abs(held_now) > 1e-6:
                         held_dir = "多头" if held_now > 0 else "空头"
                         held_w = (held_mv_u / current_nav * 100.0) if abs(current_nav) > 1e-6 else 0.0
                         vw_cur = vwap_live_map.get(tx_ticker)
-                        vw_str = f" · 均价 {sym}{vw_cur['vwap_local']:,.2f}" if vw_cur else ""
+                        vw_str = f" · 均价 {sym}{vw_cur['vwap_local']:,.{px_dec_ord}f}" if vw_cur else ""
                         pos_ctx_html = (
                             f'<div class="sx-mkt-pos">在途: <b>{held_dir} {fmt_shares(held_now)} 股</b>'
                             f' ({held_w:+.1f}%){vw_str}</div>'
@@ -2239,7 +2316,7 @@ with st.sidebar:
                 if st.session_state.get("_last_order_sig") != order_sig:
                     st.session_state["_last_order_sig"] = order_sig
                     st.session_state["order_tx_price"] = (
-                        1.0 if is_cash_op else float(round(fetched_px, 4) if fetched_px > 0 else 0.0)
+                        1.0 if is_cash_op else float(round(fetched_px, px_dec_ord) if fetched_px > 0 else 0.0)
                     )
 
                 if is_cash_op:
@@ -2250,8 +2327,8 @@ with st.sidebar:
                     tx_price = st.number_input(
                         f"成交价 ({ccy} {sym})",
                         min_value=0.0,
-                        step=0.1,
-                        format="%.3f" if mkt_hint == "HK" or meta["market"] == "HK" else "%.2f",
+                        step=0.001 if is_hk_ord else 0.01,
+                        format="%.3f" if is_hk_ord else "%.2f",
                         key="order_tx_price",
                     )
                     input_mode = ui_segmented(
@@ -2336,16 +2413,17 @@ with st.sidebar:
                         )
                     else:
                         old_sh = float(current_holdings.get(t["Ticker"], 0.0))
-                        new_sh = old_sh + t["Shares"]
+                        raw_new_sh = old_sh + t["Shares"]
+                        new_sh = 0.0 if _is_closing_dust(old_sh, raw_new_sh, t["Price"] * t_fx) else raw_new_sh
                         eff_preview = _classify_trade_effect(old_sh, new_sh)
                         trade_usd = t["Shares"] * t["Price"] * t_fx
                         old_mv_usd = float(current_pos_usd.get(t["Ticker"], old_sh * t["Price"] * t_fx))
-                        new_mv_usd = 0.0 if abs(new_sh) < 0.5 else (new_sh * t["Price"] * t_fx)
+                        new_mv_usd = 0.0 if abs(new_sh) <= 1e-6 else (new_sh * t["Price"] * t_fx)
                         new_cash = current_cash_balance - trade_usd
                         denom = current_nav if abs(current_nav) > 1e-6 else max(abs(new_mv_usd), 1.0)
                         old_w = old_mv_usd / denom * 100.0
-                        new_w = 0.0 if abs(new_sh) < 0.5 else (new_mv_usd / denom * 100.0)
-                        new_sh_lbl = "已平仓" if abs(new_sh) < 0.5 else fmt_shares(new_sh)
+                        new_w = 0.0 if abs(new_sh) <= 1e-6 else (new_mv_usd / denom * 100.0)
+                        new_sh_lbl = "已平仓" if abs(new_sh) <= 1e-6 else fmt_shares(new_sh)
                         px_d = 3 if t_meta["market"] == "HK" else 2
                         receipt_html = (
                             f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
@@ -2522,7 +2600,7 @@ full_peak = bday_unit.cummax()
 full_dd = (bday_unit / full_peak.replace(0, np.nan) - 1.0) * 100.0
 max_dd_full = float(full_dd.min()) if full_dd.notna().any() else 0.0
 
-daily_rets = bday_unit.pct_change().dropna()
+daily_rets = bday_unit.where(bday_unit > 0).pct_change().replace([np.inf, -np.inf], np.nan).dropna()
 if len(daily_rets) >= 5 and float(daily_rets.std()) > 1e-9:
     sharpe_est = float((daily_rets.mean() / daily_rets.std()) * np.sqrt(252))
     risk_sub_str = f"最大回撤 {max_dd_full:.1f}% · Sharpe {sharpe_est:.2f}"
@@ -2639,7 +2717,7 @@ if time_range == "自定义":
         end_filter = cs2.date_input("截止日期", ref_end_date, label_visibility="collapsed")
 else:
     if time_range == "YTD":
-        start_filter = max(date(ref_end_date.year, 1, 1), start_filter)
+        start_filter = max(date(ref_end_date.year - 1, 12, 31), start_filter)
     elif time_range == "1年":
         start_filter = max(ref_end_date - timedelta(days=365), start_filter)
     elif time_range == "3月":
@@ -2662,7 +2740,11 @@ df_perf_period, snap_period_end, actual_end_ts, period_net_pnl, period_twr_ret =
     df_tx_enriched, daily_snapshots, filter_start_ts, filter_end_ts
 )
 
-mask_tx_window = (df_tx_enriched["Date_Norm"] >= filter_start_ts) & (df_tx_enriched["Date_Norm"] <= filter_end_ts)
+_is_win_inception = filter_start_ts <= df_nav_full.index.min()
+if _is_win_inception:
+    mask_tx_window = (df_tx_enriched["Date_Norm"] >= filter_start_ts) & (df_tx_enriched["Date_Norm"] <= filter_end_ts)
+else:
+    mask_tx_window = (df_tx_enriched["Date_Norm"] > filter_start_ts) & (df_tx_enriched["Date_Norm"] <= filter_end_ts)
 df_tx_window = df_tx_enriched.loc[mask_tx_window].copy()
 n_trades_window = int((df_tx_window["Ticker"] != "CASH").sum()) if not df_tx_window.empty else 0
 
@@ -2746,7 +2828,10 @@ with tab1:
 
         wk_src = plot_src[plot_src.index.dayofweek < 5]
         if not wk_src.empty:
-            if not is_from_inception:
+            if is_from_inception:
+                if plot_src.index[0] not in wk_src.index:
+                    wk_src = pd.concat([plot_src.iloc[[0]], wk_src]).sort_index()
+            else:
                 prior_wk = df_nav_full[
                     (df_nav_full.index <= df_nav_filtered.index.min()) & (df_nav_full.index.dayofweek < 5)
                 ]
@@ -2773,8 +2858,19 @@ with tab1:
             if not spy_clean.empty and float(spy_clean.iloc[0]) > 0:
                 has_spy = True
                 spy_b = float(spy_clean.iloc[0])
-                plot_df["Idx_SPY"] = plot_df["SPY"].ffill().bfill() / spy_b * 100.0
+                spy_filled = plot_df["SPY"].ffill().bfill()
+                plot_df["Idx_SPY"] = spy_filled / spy_b * 100.0
                 spy_p_pct = float(plot_df["Idx_SPY"].iloc[-1]) - 100.0
+                pme_units = assets_base / spy_b
+                pme_vals = [assets_base]
+                paid_arr = plot_df["Paid In"].to_numpy(dtype=float)
+                spy_arr = spy_filled.to_numpy(dtype=float)
+                for idx_p in range(1, len(plot_df)):
+                    cf_delta = paid_arr[idx_p] - paid_arr[idx_p - 1]
+                    if abs(cf_delta) > 1e-6 and spy_arr[idx_p] > 0:
+                        pme_units += cf_delta / spy_arr[idx_p]
+                    pme_vals.append(pme_units * spy_arr[idx_p])
+                plot_df["Assets_SPY_PME"] = pme_vals
 
         dd_peak = plot_df["Unit NAV"].cummax()
         dd_series = (plot_df["Unit NAV"] / dd_peak.replace(0, np.nan) - 1.0) * 100.0
@@ -2785,7 +2881,7 @@ with tab1:
         hi_u = float(plot_df["Unit NAV"].max())
         lo_u = float(plot_df["Unit NAV"].min())
 
-        p_daily_rets = plot_df["Unit NAV"].pct_change().dropna()
+        p_daily_rets = plot_df["Unit NAV"].where(plot_df["Unit NAV"] > 0).pct_change().replace([np.inf, -np.inf], np.nan).dropna()
         win_day_part = ""
         if len(p_daily_rets) >= 3:
             win_days = int((p_daily_rets > 0).sum())
@@ -2902,10 +2998,10 @@ with tab1:
                     y_tick_kw = dict(tickformat=".1f")
                 elif nav_scale.startswith("总资产"):
                     y_main = plot_df["Total Assets"]
-                    y_bench = (plot_df["Idx_SPY"] / 100.0 * assets_base) if has_spy else None
+                    y_bench = plot_df["Assets_SPY_PME"] if (has_spy and "Assets_SPY_PME" in plot_df.columns) else None
                     ref_hline = assets_base
                     main_ht = "组合净资产: <b>$%{y:,.0f}</b><extra></extra>"
-                    bench_ht = "SPY 等额基准: $%{y:,.0f}<extra></extra>"
+                    bench_ht = "SPY 等额现金流基准: $%{y:,.0f}<extra></extra>"
                     y_tick_kw = dict(tickprefix="$", tickformat="~s")
                 else:
                     y_main = (plot_df["Idx_Fund"] - plot_df["Idx_SPY"]) if has_spy else (plot_df["Idx_Fund"] - 100.0)
@@ -3087,6 +3183,7 @@ with tab2:
         vwap_map = calculate_vwap_cost_basis(df_tx_enriched, as_of_date=actual_end_ts)
         latest_reason_map, campaign_map = resolve_holdings_thesis_targets(df_tx_enriched, actual_end_ts)
 
+        is_latest_hold_view = (actual_end_ts is not None) and (actual_end_ts >= latest_dt)
         enriched_pos = []
         cost_rows = []
         for r_pos in pos_data:
@@ -3096,7 +3193,7 @@ with tab2:
             item["PnL_Pct"] = np.nan
             item["PnL_USD"] = np.nan
             item["Thesis"] = latest_reason_map.get(tkr, "") if tkr != "CASH" else ""
-            q_live = live_quotes_map.get(tkr) if tkr != "CASH" else None
+            q_live = live_quotes_map.get(tkr) if (is_latest_hold_view and tkr != "CASH") else None
             if q_live:
                 qt_t = f" ({q_live['quote_time_bj']})" if q_live.get("quote_time_bj") else ""
                 item["QuoteTip"] = f"数据源: {q_live.get('source', '最新行情')}{qt_t}"
@@ -3363,7 +3460,8 @@ with tab2:
                     c_lines = [C_POS if v >= 0 else C_NEG for v in df_cost["浮盈亏%"]]
                     hover_texts = [
                         f"<b>{h_esc(r['代码'])}</b> · {h_esc(r['市场'])}{h_esc(r['方向'])}<br>"
-                        f"均价 {h_esc(r['币种符号'])}{r['建仓均价']:,.2f} → 现价 {h_esc(r['币种符号'])}{r['现价']:,.2f}<br>"
+                        f"均价 {h_esc(r['币种符号'])}{r['建仓均价']:,.{3 if r['市场'] == '港股' else 2}f} → "
+                        f"现价 {h_esc(r['币种符号'])}{r['现价']:,.{3 if r['市场'] == '港股' else 2}f}<br>"
                         f"浮盈亏 <b>{fmt_signed_money(r['浮盈亏$'])}</b> ({r['浮盈亏%']:+.1f}%)"
                         for _, r in df_cost.iterrows()
                     ]
@@ -3626,7 +3724,11 @@ with tab4:
                         "指令": str(orig_b["Action"]),
                         "币种": str(r_b["Currency"]),
                         "数量 / 本金": float(abs(float(orig_b["Shares"]))),
-                        "成交价 (原币)": float(orig_b["Price"]),
+                        "成交价 (原币)": float(
+                            1.0
+                            if (orig_b["Ticker"] == "CASH" and float(orig_b["Price"]) <= 0)
+                            else orig_b["Price"]
+                        ),
                         "投资逻辑 / 备注": str(orig_b["Reason"]),
                     })
 
