@@ -1183,6 +1183,115 @@ def _classify_trade_effect(prev_sh: float, new_sh: float) -> str:
     return "反手做多"
 
 
+def round_order_shares(raw_qty: float, round_lot: bool = False, lot_size: int = 100) -> int:
+    q = abs(float(raw_qty))
+    if q <= 1e-9:
+        return 0
+    if round_lot and lot_size > 1:
+        lots = int((q / float(lot_size)) + 0.5)
+        return max(lot_size, lots * lot_size)
+    return max(1, int(q + 0.5))
+
+
+def compute_position_pct_order(
+    held_shares: float,
+    action_code: str,
+    ratio: float,
+    round_lot: bool = False,
+    lot_size: int = 100,
+):
+    held_f = float(held_shares)
+    act = str(action_code or "BUY").upper().strip()
+    r = max(0.0, float(ratio))
+    if abs(held_f) <= 1e-6 or r <= 1e-9:
+        return 0, act, 0
+
+    is_same_dir = (held_f > 0 and act == "BUY") or (held_f < 0 and act == "SELL")
+    held_int = int(held_f + 0.5) if held_f > 0 else -int(abs(held_f) + 0.5)
+    held_abs_int = abs(held_int)
+
+    if is_same_dir:
+        add_abs = round_order_shares(abs(held_f) * r, round_lot=round_lot, lot_size=lot_size)
+        post_int = held_int + (add_abs if act == "BUY" else -add_abs)
+        delta = post_int - held_f
+        signed_sh = int(round(delta)) if abs(delta - round(delta)) < 1e-6 else delta
+        return signed_sh, act, post_int
+
+    if r >= 0.9999:
+        delta = -held_f
+        signed_sh = int(round(delta)) if abs(delta - round(delta)) < 1e-6 else delta
+        eff_act = "SELL" if delta < 0 else "BUY"
+        return signed_sh, eff_act, 0
+
+    trim_abs = round_order_shares(abs(held_f) * r, round_lot=round_lot, lot_size=lot_size)
+    if trim_abs >= held_abs_int:
+        delta = -held_f
+        signed_sh = int(round(delta)) if abs(delta - round(delta)) < 1e-6 else delta
+        eff_act = "SELL" if delta < 0 else "BUY"
+        return signed_sh, eff_act, 0
+
+    rem_abs = held_abs_int - trim_abs
+    post_int = rem_abs if held_f > 0 else -rem_abs
+    delta = post_int - held_f
+    signed_sh = int(round(delta)) if abs(delta - round(delta)) < 1e-6 else delta
+    eff_act = "SELL" if delta < 0 else "BUY"
+    return signed_sh, eff_act, post_int
+
+
+def compute_nav_weight_order(
+    nav_usd: float,
+    px_local: float,
+    fx_per_usd: float,
+    held_shares: float,
+    action_code: str,
+    weight_pct: float,
+    mode: str = "DELTA",
+    round_lot: bool = False,
+    lot_size: int = 100,
+):
+    held_f = float(held_shares)
+    held_int = int(held_f + 0.5) if held_f >= 0 else -int(abs(held_f) + 0.5)
+    act = str(action_code or "BUY").upper().strip()
+    if nav_usd <= 0 or px_local <= 0 or fx_per_usd <= 0:
+        return 0, act, held_int
+
+    w_mode = str(mode or "DELTA").upper().strip()
+    w_val = float(weight_pct)
+
+    if w_mode == "TARGET":
+        if abs(w_val) <= 1e-6:
+            if abs(held_f) <= 1e-6:
+                return 0, act, 0
+            delta = -held_f
+            signed_sh = int(round(delta)) if abs(delta - round(delta)) < 1e-6 else delta
+            eff_act = "SELL" if delta < 0 else "BUY"
+            return signed_sh, eff_act, 0
+
+        raw_target_abs = (nav_usd * (abs(w_val) / 100.0) * fx_per_usd) / px_local
+        target_abs_int = round_order_shares(raw_target_abs, round_lot=round_lot, lot_size=lot_size)
+        post_int = target_abs_int if w_val > 0 else -target_abs_int
+        delta = post_int - held_f
+        if abs(delta) < 0.5:
+            return 0, act, post_int
+        signed_sh = int(round(delta)) if abs(delta - round(delta)) < 1e-6 else delta
+        eff_act = "BUY" if delta > 0 else "SELL"
+        return signed_sh, eff_act, post_int
+
+    if abs(w_val) <= 1e-9:
+        return 0, act, held_int
+    raw_delta_abs = (nav_usd * (abs(w_val) / 100.0) * fx_per_usd) / px_local
+    delta_abs_int = round_order_shares(raw_delta_abs, round_lot=round_lot, lot_size=lot_size)
+    is_reducing = (held_f > 0 and act == "SELL") or (held_f < 0 and act == "BUY")
+    if is_reducing and abs(held_int) >= 5 and abs(delta_abs_int - abs(held_int)) <= 1:
+        post_int = 0
+    else:
+        post_int = held_int + (delta_abs_int if act == "BUY" else -delta_abs_int)
+    delta = post_int - held_f
+    signed_sh = int(round(delta)) if abs(delta - round(delta)) < 1e-6 else delta
+    eff_act = "BUY" if delta > 0 else "SELL"
+    return signed_sh, eff_act, post_int
+
+
 def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_date):
     if df_trans.empty:
         return pd.DataFrame(), {}, pd.DataFrame()
@@ -1901,7 +2010,10 @@ def plan_blotter_edits(edited_df: pd.DataFrame, orig_by_rid: dict):
 
         orig_abs_sh = abs(float(orig["Shares"]))
         qty_changed = abs(float(raw_qty) - orig_abs_sh) > 1e-6
-        eff_abs_sh = float(raw_qty) if qty_changed else orig_abs_sh
+        if qty_changed and new_tkr != "CASH":
+            eff_abs_sh = float(max(1, int(float(raw_qty) + 0.5)))
+        else:
+            eff_abs_sh = float(raw_qty) if qty_changed else orig_abs_sh
         new_sh = -eff_abs_sh if raw_act in ("SELL", "WITHDRAW") else eff_abs_sh
 
         orig_px = float(orig["Price"])
@@ -1918,8 +2030,8 @@ def plan_blotter_edits(edited_df: pd.DataFrame, orig_by_rid: dict):
             patch["Ticker"] = new_tkr
         if raw_act != orig["Action"]:
             patch["Action"] = raw_act
-        if qty_changed or abs(new_sh - float(orig["Shares"])) > 1e-6:
-            patch["Shares"] = float(new_sh)
+        if abs(new_sh - float(orig["Shares"])) > 1e-6:
+            patch["Shares"] = int(round(new_sh)) if new_tkr != "CASH" else float(new_sh)
         if abs(new_px - orig_px) > 1e-6:
             patch["Price"] = float(new_px)
         if new_rsn != orig_rsn:
@@ -2072,17 +2184,17 @@ with st.sidebar:
     if desk_unlocked:
         desk_mode = ui_segmented(
             "交易模式",
-            ["常规下单", "一键清仓 (平多/平空)"],
+            ["常规下单", "比例减仓 / 清仓"],
             default="常规下单",
             key="_sx_desk_mode",
         )
 
-        if desk_mode == "一键清仓 (平多/平空)":
+        if desk_mode == "比例减仓 / 清仓":
             with st.container(border=True):
                 if not open_book:
                     st.info("当前暂无在途持仓。")
                 else:
-                    close_date = st.date_input("清仓日期", date.today(), key="_close_date_in")
+                    close_date = st.date_input("执行日期", date.today(), key="_close_date_in")
                     valid_close_tkrs = [p["Ticker"] for p in open_book]
                     book_map = {p["Ticker"]: p for p in open_book}
 
@@ -2096,9 +2208,9 @@ with st.sidebar:
                     qb1, qb2, qb3, qb4 = st.columns(4)
                     if qb1.button("全选", use_container_width=True, key="_qb_all"):
                         st.session_state["_close_sel_tkrs"] = list(valid_close_tkrs)
-                    if qb2.button("全平多", use_container_width=True, key="_qb_long"):
+                    if qb2.button("全选多", use_container_width=True, key="_qb_long"):
                         st.session_state["_close_sel_tkrs"] = [p["Ticker"] for p in open_book if p["Shares"] > 0]
-                    if qb3.button("全平空", use_container_width=True, key="_qb_short"):
+                    if qb3.button("全选空", use_container_width=True, key="_qb_short"):
                         st.session_state["_close_sel_tkrs"] = [p["Ticker"] for p in open_book if p["Shares"] < 0]
                     if qb4.button("清空", use_container_width=True, key="_qb_none"):
                         st.session_state["_close_sel_tkrs"] = []
@@ -2106,55 +2218,108 @@ with st.sidebar:
                     def _fmt_close_opt(tkr_opt: str) -> str:
                         item = book_map[tkr_opt]
                         sh_v = item["Shares"]
-                        act_tag = "平多" if sh_v > 0 else "平空"
-                        return f"{tkr_opt} · {act_tag} ({fmt_shares(abs(sh_v))}股 | {item['Weight']:+.1f}%)"
+                        act_tag = "多" if sh_v > 0 else "空"
+                        return f"{tkr_opt} · {act_tag} {fmt_shares(abs(sh_v))}股 ({item['Weight']:+.1f}%)"
 
                     sel_close_tkrs = st.multiselect(
-                        "待清仓标的",
+                        "选择调仓标的",
                         options=valid_close_tkrs,
                         format_func=_fmt_close_opt,
                         placeholder="选择单只或多只持仓...",
                         key="_close_sel_tkrs",
                     )
 
+                    _BATCH_RATIOS = ["100% 清仓", "75%", "50%", "1/3", "25%", "自定义"]
+                    trim_choice = ui_pills(
+                        "减仓比例",
+                        _BATCH_RATIOS,
+                        default="100% 清仓",
+                        key="_sx_batch_trim_pill",
+                    )
+                    if trim_choice == "自定义":
+                        custom_trim_pct = st.number_input(
+                            "自定义减仓比例 (%，自动取整股)",
+                            min_value=1.0,
+                            max_value=100.0,
+                            value=30.0,
+                            step=5.0,
+                            key="_sx_batch_trim_custom",
+                        )
+                        trim_ratio = custom_trim_pct / 100.0
+                        trim_lbl = f"{custom_trim_pct:g}%"
+                    elif trim_choice == "100% 清仓":
+                        trim_ratio = 1.0
+                        trim_lbl = "100%"
+                    elif trim_choice == "1/3":
+                        trim_ratio = 1.0 / 3.0
+                        trim_lbl = "1/3"
+                    else:
+                        trim_ratio = float(trim_choice.rstrip("%")) / 100.0
+                        trim_lbl = trim_choice
+
                     if sel_close_tkrs:
+                        has_hk_sel = any(book_map[t]["Meta"]["market"] == "HK" for t in sel_close_tkrs)
+                        has_lot_mkt = any(book_map[t]["Meta"]["market"] in ("HK", "CN") for t in sel_close_tkrs)
+                        batch_round_lot = False
+                        if has_lot_mkt and trim_ratio < 0.9999:
+                            batch_round_lot = st.checkbox(
+                                "港股 / A股按 100 股整手取整",
+                                value=False,
+                                key="_sx_batch_lot_chk",
+                            )
+
                         init_rows = []
                         exact_sh_lookup = {}
-                        has_hk_sel = any(book_map[t]["Meta"]["market"] == "HK" for t in sel_close_tkrs)
+                        post_sh_lookup = {}
                         for tkr_c in sel_close_tkrs:
                             b_item = book_map[tkr_c]
                             sh_held = b_item["Shares"]
                             m_c = b_item["Meta"]
                             live_p, _ = get_anytime_price(tkr_c)
                             ref_p = live_p if live_p > 0 else b_item["LastLocalPx"]
-                            close_sh = -sh_held
+                            tgt_act = "SELL" if sh_held > 0 else "BUY"
+                            use_lot_c = batch_round_lot and (m_c["market"] in ("HK", "CN"))
+                            close_sh, _, post_sh_c = compute_position_pct_order(
+                                sh_held,
+                                tgt_act,
+                                trim_ratio,
+                                round_lot=use_lot_c,
+                            )
                             exact_sh_lookup[tkr_c] = close_sh
+                            post_sh_lookup[tkr_c] = post_sh_c
+                            if post_sh_c == 0:
+                                op_lbl_c = "平多" if sh_held > 0 else "平空"
+                            else:
+                                op_lbl_c = "减多" if sh_held > 0 else "减空"
                             init_rows.append({
                                 "代码": tkr_c,
-                                "操作": "平多" if sh_held > 0 else "平空",
-                                "清仓股数": round(close_sh, 2),
+                                "操作": op_lbl_c,
+                                "调仓股数": int(round(close_sh)),
+                                "剩余": int(post_sh_c),
                                 "成交价": float(round(ref_p, 3 if m_c["market"] == "HK" else 2)),
-                                "币种": m_c["ccy"],
                             })
 
-                        ed_key = "_close_ed_" + "_".join(sorted(sel_close_tkrs))
-                        st.caption("双击「成交价」可按实际成交修改：")
+                        ed_key = (
+                            f"_close_ed_{round(trim_ratio, 4):.4f}_{int(batch_round_lot)}_"
+                            + "_".join(sorted(sel_close_tkrs))
+                        )
+                        st.caption("股数已自动四舍五入取整，双击「成交价」可按实际成交修改：")
                         edited_close_df = st.data_editor(
                             pd.DataFrame(init_rows),
                             hide_index=True,
                             use_container_width=True,
-                            disabled=["代码", "操作", "清仓股数", "币种"],
+                            disabled=["代码", "操作", "调仓股数", "剩余"],
                             column_config={
                                 "代码": st.column_config.TextColumn("代码", width="small"),
                                 "操作": st.column_config.TextColumn("方向", width="small"),
-                                "清仓股数": st.column_config.NumberColumn("股数", format="%+.2f"),
+                                "调仓股数": st.column_config.NumberColumn("调仓(整股)", format="%+d"),
+                                "剩余": st.column_config.NumberColumn("剩余", format="%d"),
                                 "成交价": st.column_config.NumberColumn(
                                     "成交价",
                                     min_value=0.0,
                                     step=0.001 if has_hk_sel else 0.01,
                                     format="%.3f" if has_hk_sel else "%.2f",
                                 ),
-                                "币种": st.column_config.TextColumn("币种", width="small"),
                             },
                             key=ed_key,
                         )
@@ -2165,9 +2330,9 @@ with st.sidebar:
                         invalid_px_tkrs = []
                         batch_payload = []
                         close_note = st.text_input(
-                            "清仓备注 (可选)",
+                            "调仓备注 (可选)",
                             value="",
-                            placeholder="如：止盈 / 止损 / 调仓换股...",
+                            placeholder="如：止盈 / 控敞口按比例减仓...",
                             key="_close_reason_in",
                         )
 
@@ -2177,29 +2342,37 @@ with st.sidebar:
                             if px_c <= 0:
                                 invalid_px_tkrs.append(t_c)
                             sh_close_exact = exact_sh_lookup[t_c]
-                            sh_held_exact = -sh_close_exact
+                            if abs(sh_close_exact) <= 1e-9:
+                                continue
+                            post_c = post_sh_lookup[t_c]
+                            sh_delta_cash_dir = -sh_close_exact
                             ccy_c = book_map[t_c]["Meta"]["ccy"]
                             fx_per_u = float(spot_fx.get(ccy_c, 1.0))
                             fx_m_c = 1.0 / fx_per_u if fx_per_u > 0 else 1.0
                             px_usd_c = px_c * fx_m_c
-                            net_cash_delta += sh_held_exact * px_usd_c
+                            net_cash_delta += sh_delta_cash_dir * px_usd_c
 
                             vw_info = vwap_live_map.get(t_c)
                             if vw_info and px_c > 0:
                                 has_vwap_ref = True
                                 vw_u = float(vw_info["vwap_usd"])
-                                if sh_held_exact > 0:
-                                    est_realized_pnl_usd += (px_usd_c - vw_u) * abs(sh_held_exact)
+                                if sh_delta_cash_dir > 0:
+                                    est_realized_pnl_usd += (px_usd_c - vw_u) * abs(sh_close_exact)
                                 else:
-                                    est_realized_pnl_usd += (vw_u - px_usd_c) * abs(sh_held_exact)
+                                    est_realized_pnl_usd += (vw_u - px_usd_c) * abs(sh_close_exact)
 
-                            is_closing_long = sh_close_exact < 0
-                            default_tag = "平多清仓" if is_closing_long else "平空清仓"
+                            is_selling = sh_close_exact < 0
+                            if post_c == 0:
+                                default_tag = "平多清仓" if is_selling else "平空清仓"
+                            else:
+                                default_tag = f"比例减多 ({trim_lbl})" if is_selling else f"比例减空 ({trim_lbl})"
                             batch_payload.append({
                                 "Date": close_date.strftime("%Y-%m-%d"),
                                 "Ticker": t_c,
-                                "Action": "SELL" if is_closing_long else "BUY",
-                                "Shares": float(sh_close_exact),
+                                "Action": "SELL" if is_selling else "BUY",
+                                "Shares": int(round(sh_close_exact))
+                                if abs(sh_close_exact - round(sh_close_exact)) < 1e-6
+                                else float(sh_close_exact),
                                 "Price": float(px_c),
                                 "Reason": close_note.strip() if close_note.strip() else default_tag,
                             })
@@ -2212,23 +2385,34 @@ with st.sidebar:
                             if has_vwap_ref
                             else ""
                         )
+                        after_cash_lbl = "清仓后现金" if trim_ratio >= 0.9999 else "减仓后现金"
                         st.markdown(
                             f'<div class="sx-receipt">'
                             f'<div class="sx-receipt-row"><span class="sx-receipt-k">净现金变动</span>'
                             f'<span class="sx-receipt-v">{fmt_signed_money(net_cash_delta)}</span></div>'
-                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">清仓后现金</span>'
+                            f'<div class="sx-receipt-row"><span class="sx-receipt-k">{after_cash_lbl}</span>'
                             f'<span class="sx-receipt-v">{fmt_money(new_cash_after)} ({new_cash_w:+.1f}%)</span></div>'
                             f'{pnl_row_html}</div>',
                             unsafe_allow_html=True,
                         )
 
-                        if st.button(f"确认一键清仓 ({len(sel_close_tkrs)} 只)", use_container_width=True, type="primary"):
+                        btn_txt_b = (
+                            f"确认一键清仓 ({len(batch_payload)} 只)"
+                            if trim_ratio >= 0.9999
+                            else f"确认比例减仓 ({len(batch_payload)} 只 · {trim_lbl})"
+                        )
+                        if st.button(btn_txt_b, use_container_width=True, type="primary", disabled=(not batch_payload)):
                             if invalid_px_tkrs:
                                 st.error("请填写大于 0 的成交价：" + "、".join(invalid_px_tkrs))
                             else:
                                 if save_transactions_batch(batch_payload):
                                     st.session_state["_reset_close_sel"] = True
-                                    queue_toast(f"已完成 {len(batch_payload)} 只标的清仓")
+                                    done_msg = (
+                                        f"已完成 {len(batch_payload)} 只标的清仓"
+                                        if trim_ratio >= 0.9999
+                                        else f"已完成 {len(batch_payload)} 只标的按比例减仓 ({trim_lbl} · 自动取整)"
+                                    )
+                                    queue_toast(done_msg)
                                     st.rerun()
 
         else:
@@ -2286,12 +2470,12 @@ with st.sidebar:
                 is_hk_ord = (mkt_hint == "HK") or (meta["market"] == "HK")
                 px_dec_ord = 3 if is_hk_ord else 2
                 fetched_px = 0.0
+                held_now = float(current_holdings.get(tx_ticker, 0.0)) if (tx_ticker and tx_ticker != "CASH") else 0.0
+                held_mv_u = float(current_pos_usd.get(tx_ticker, 0.0)) if (tx_ticker and tx_ticker != "CASH") else 0.0
                 if tx_ticker and tx_ticker != "CASH":
                     fetched_px, px_src = get_anytime_price(tx_ticker)
                     fx_txt = "" if ccy == "USD" else f" · 汇率 {fx_per_usd:.2f}"
                     px_txt = f"{sym}{fetched_px:,.{px_dec_ord}f} ({h_esc(px_src)})" if fetched_px > 0 else "请手动输入成交价"
-                    held_now = float(current_holdings.get(tx_ticker, 0.0))
-                    held_mv_u = float(current_pos_usd.get(tx_ticker, 0.0))
                     if abs(held_now) > 1e-6:
                         held_dir = "多头" if held_now > 0 else "空头"
                         held_w = (held_mv_u / current_nav * 100.0) if abs(current_nav) > 1e-6 else 0.0
@@ -2319,6 +2503,7 @@ with st.sidebar:
                         1.0 if is_cash_op else float(round(fetched_px, px_dec_ord) if fetched_px > 0 else 0.0)
                     )
 
+                effective_action_code = tx_action_code
                 if is_cash_op:
                     tx_price = 1.0
                     cash_amt = st.number_input("金额 (USD $)", min_value=0.0, value=100000.0, step=10000.0)
@@ -2333,41 +2518,140 @@ with st.sidebar:
                     )
                     input_mode = ui_segmented(
                         "数量模式",
-                        ["按股数", "按净值权重 %"],
+                        ["按股数", "按持仓 %", "按净值 %"],
                         default="按股数",
                         key="_sx_qty_mode",
                     )
                     if input_mode == "按股数":
-                        tx_shares_in = st.number_input(
-                            "成交股数",
-                            min_value=0.0,
-                            value=100.0,
-                            step=100.0 if meta["market"] in ("HK", "CN") else 10.0,
+                        tx_shares_int = int(
+                            st.number_input(
+                                "成交股数 (整股)",
+                                min_value=0,
+                                value=100,
+                                step=100 if meta["market"] in ("HK", "CN") else 10,
+                                format="%d",
+                            )
                         )
-                        est_usd = tx_shares_in * tx_price * fx_to_usd_now
+                        est_usd = tx_shares_int * tx_price * fx_to_usd_now
                         est_w = (est_usd / current_nav * 100.0) if current_nav > 0 else 0.0
-                        if tx_price > 0 and tx_shares_in > 0:
+                        if tx_price > 0 and tx_shares_int > 0:
                             st.caption(f"约 {fmt_money(est_usd)} · 占净值 {est_w:.2f}%")
+                        final_shares = -tx_shares_int if tx_action_code == "SELL" else tx_shares_int
+                    elif input_mode == "按持仓 %":
+                        if abs(held_now) <= 1e-6:
+                            st.caption("当前无在途持仓，建新仓请切换至「按净值 %」或「按股数」")
+                            final_shares = 0
+                        else:
+                            is_same_dir_ord = (held_now > 0 and tx_action_code == "BUY") or (
+                                held_now < 0 and tx_action_code == "SELL"
+                            )
+                            _POS_PILLS = ["25%", "1/3", "50%", "75%", "100%", "自定义"]
+                            pos_pill = ui_pills(
+                                "持仓增减比例",
+                                _POS_PILLS,
+                                default="50%",
+                                key="_sx_pos_scale_pill",
+                            )
+                            if pos_pill == "自定义":
+                                pos_custom_pct = st.number_input(
+                                    "增减现有持仓比例 (%)",
+                                    min_value=1.0,
+                                    max_value=500.0 if is_same_dir_ord else 100.0,
+                                    value=20.0,
+                                    step=5.0,
+                                    key="_sx_pos_scale_custom",
+                                )
+                                pos_ratio = pos_custom_pct / 100.0
+                            elif pos_pill == "1/3":
+                                pos_ratio = 1.0 / 3.0
+                            else:
+                                pos_ratio = float(pos_pill.rstrip("%")) / 100.0
+
+                            round_lot_pos = False
+                            if meta["market"] in ("HK", "CN") and (is_same_dir_ord or pos_ratio < 0.9999):
+                                round_lot_pos = st.checkbox("按 100 股整手取整", value=False, key="_sx_pos_lot")
+
+                            final_shares, effective_action_code, post_sh_est = compute_position_pct_order(
+                                held_now,
+                                tx_action_code,
+                                pos_ratio,
+                                round_lot=round_lot_pos,
+                            )
+                            act_cn_p = "买入" if effective_action_code == "BUY" else "卖出"
+                            post_lbl_p = "已平仓" if post_sh_est == 0 else f"{fmt_shares(post_sh_est)} 股"
+                            usd_part_p = (
+                                f" · 约 {fmt_money(abs(final_shares) * tx_price * fx_to_usd_now)}"
+                                if tx_price > 0
+                                else ""
+                            )
+                            st.caption(
+                                f"自动取整：{act_cn_p} {fmt_shares(abs(final_shares))} 股"
+                                f"（持仓 {fmt_shares(held_now)} → {post_lbl_p}）{usd_part_p}"
+                            )
                     else:
-                        tx_pct = st.number_input("目标调仓权重 (%)", min_value=0.0, max_value=200.0, value=5.0, step=0.5)
+                        nav_w_sub = ui_segmented(
+                            "净值权重模式",
+                            ["增减权重 Δ%", "调至目标权重 %"],
+                            default="增减权重 Δ%",
+                            key="_sx_nav_w_submode",
+                        )
+                        if nav_w_sub == "调至目标权重 %":
+                            tx_pct = st.number_input(
+                                "目标净值权重 (%，空头填负数，0 为清仓)",
+                                min_value=-200.0,
+                                max_value=200.0,
+                                value=5.0,
+                                step=0.5,
+                                key="_sx_nav_target_pct",
+                            )
+                            w_mode_code = "TARGET"
+                        else:
+                            tx_pct = st.number_input(
+                                "增减净值权重 (%)",
+                                min_value=0.0,
+                                max_value=200.0,
+                                value=5.0,
+                                step=0.5,
+                                key="_sx_nav_delta_pct",
+                            )
+                            w_mode_code = "DELTA"
+
                         round_lot = False
                         if meta["market"] in ("HK", "CN"):
-                            round_lot = st.checkbox("按 100 股整手取整", value=False)
-                        if tx_price > 0 and current_nav > 0:
-                            target_usd = current_nav * (tx_pct / 100.0)
-                            raw_sh = (target_usd * fx_per_usd) / tx_price
-                            if raw_sh <= 0:
-                                tx_shares_in = 0.0
-                            elif round_lot:
-                                tx_shares_in = float(max(100, int(round(raw_sh / 100.0)) * 100))
-                            else:
-                                tx_shares_in = float(max(1, int(round(raw_sh))))
-                            actual_usd = tx_shares_in * tx_price * fx_to_usd_now
-                            st.caption(f"折算 {fmt_shares(tx_shares_in)} 股 · 约 {fmt_money(actual_usd)}")
-                        else:
-                            tx_shares_in = 0.0
+                            round_lot = st.checkbox("按 100 股整手取整", value=False, key="_sx_nav_lot")
 
-                    final_shares = -abs(tx_shares_in) if tx_action_code == "SELL" else abs(tx_shares_in)
+                        if tx_price > 0 and current_nav > 0:
+                            final_shares, effective_action_code, post_sh_est = compute_nav_weight_order(
+                                current_nav,
+                                tx_price,
+                                fx_per_usd,
+                                held_now,
+                                tx_action_code,
+                                tx_pct,
+                                mode=w_mode_code,
+                                round_lot=round_lot,
+                            )
+                            if abs(final_shares) > 0:
+                                act_cn_w = "买入" if effective_action_code == "BUY" else "卖出"
+                                actual_usd = abs(final_shares) * tx_price * fx_to_usd_now
+                                post_w_est = (
+                                    post_sh_est * tx_price * fx_to_usd_now / current_nav * 100.0
+                                    if current_nav > 0
+                                    else 0.0
+                                )
+                                post_lbl_w = (
+                                    "已平仓 (0.0%)"
+                                    if post_sh_est == 0
+                                    else f"{fmt_shares(post_sh_est)} 股 ({post_w_est:+.1f}%)"
+                                )
+                                st.caption(
+                                    f"自动取整：{act_cn_w} {fmt_shares(abs(final_shares))} 股"
+                                    f" · 约 {fmt_money(actual_usd)} → 调后 {post_lbl_w}"
+                                )
+                            else:
+                                st.caption("当前持仓已处于目标权重整数股附近，无需调仓")
+                        else:
+                            final_shares = 0
 
                 tx_reason = st.text_area(
                     "投资逻辑 / 备注",
@@ -2383,12 +2667,21 @@ with st.sidebar:
                     elif not is_cash_op and tx_price <= 0:
                         st.error("成交价须大于 0")
                     else:
+                        clean_sh_save = (
+                            float(final_shares)
+                            if is_cash_op
+                            else (
+                                int(round(final_shares))
+                                if abs(final_shares - round(final_shares)) < 1e-6
+                                else float(final_shares)
+                            )
+                        )
                         st.session_state["show_preview"] = True
                         st.session_state["temp_trade"] = {
                             "Date": tx_date.strftime("%Y-%m-%d"),
                             "Ticker": tx_ticker,
-                            "Action": tx_action_code,
-                            "Shares": float(final_shares),
+                            "Action": effective_action_code,
+                            "Shares": clean_sh_save,
                             "Price": float(1.0 if is_cash_op else tx_price),
                             "Reason": tx_reason.strip(),
                             "_meta": meta,
@@ -3735,6 +4028,9 @@ with tab4:
                         "投资逻辑 / 备注": str(orig_b["Reason"]),
                     })
 
+                all_whole_qty = all(
+                    abs(float(x["数量 / 本金"]) - round(float(x["数量 / 本金"]))) < 1e-4 for x in init_b_rows
+                )
                 init_b_df = pd.DataFrame(init_b_rows).set_index("_rid")
                 b_rev = st.session_state.get("_sx_blotter_ed_rev", 0)
                 sig_rids = sum((i + 1) * (int(x) + 1) for i, x in enumerate(init_b_df.index))
@@ -3762,7 +4058,8 @@ with tab4:
                             "数量 / 本金": st.column_config.NumberColumn(
                                 "数量 / 本金",
                                 min_value=0.0,
-                                format="%.2f",
+                                step=1.0,
+                                format="%.0f" if all_whole_qty else "%.2f",
                                 required=True,
                             ),
                             "成交价 (原币)": st.column_config.NumberColumn(
