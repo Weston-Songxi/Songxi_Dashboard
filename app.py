@@ -2356,9 +2356,12 @@ with st.sidebar:
                         if tx_price > 0 and current_nav > 0:
                             target_usd = current_nav * (tx_pct / 100.0)
                             raw_sh = (target_usd * fx_per_usd) / tx_price
-                            tx_shares_in = float(round(raw_sh / 100.0) * 100.0) if round_lot else float(round(raw_sh, 2))
-                            if round_lot and tx_shares_in == 0 and raw_sh > 0:
-                                tx_shares_in = 100.0
+                            if raw_sh <= 0:
+                                tx_shares_in = 0.0
+                            elif round_lot:
+                                tx_shares_in = float(max(100, int(round(raw_sh / 100.0)) * 100))
+                            else:
+                                tx_shares_in = float(max(1, int(round(raw_sh))))
                             actual_usd = tx_shares_in * tx_price * fx_to_usd_now
                             st.caption(f"折算 {fmt_shares(tx_shares_in)} 股 · 约 {fmt_money(actual_usd)}")
                         else:
