@@ -9,6 +9,12 @@ from plotly.subplots import make_subplots
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, date, timedelta
 from streamlit_gsheets import GSheetsConnection
+from daily_attribution import (
+    calculate_vwap_cost_basis,
+    calculate_period_attribution,
+    build_all_daily_attributions,
+    render_daily_attribution_tab,
+)
 
 # ==========================================
 # 1. 页面配置
@@ -126,11 +132,16 @@ header[data-testid="stHeader"] { background: rgba(247, 246, 242, 0.86) !importan
 .sx-tbl-scroll { max-height: 580px; overflow-y: auto; }
 .sx-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums lining-nums; }
 .sx-tbl thead th { position: sticky; top: 0; z-index: 2; background: #FAF9F5; color: #8A877E; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 10px 14px; border-bottom: 1px solid #EAE7DD; text-align: left; white-space: nowrap; }
-.sx-tbl thead th.num, .sx-tbl tbody td.num { text-align: right; }
+.sx-tbl thead th.num, .sx-tbl tbody td.num, .sx-tbl tfoot td.num { text-align: right; }
 .sx-tbl tbody tr { border-bottom: 1px solid #F3F1EA; transition: background 0.12s ease; }
 .sx-tbl tbody tr:last-child { border-bottom: none; }
 .sx-tbl tbody tr:hover { background: #FAF9F5; }
 .sx-tbl tbody td { padding: 11px 14px; color: #141413; vertical-align: middle; }
+.sx-tbl tfoot td { background: #FAF9F5; border-top: 1.5px solid #E3E0D6; padding: 11px 14px; font-weight: 600; color: #141413; vertical-align: middle; }
+.sx-drv-wrap { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.sx-drv-up { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; background: rgba(184, 58, 45, 0.068); color: #9E3125; font-size: 0.74rem; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sx-drv-dn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; background: rgba(30, 107, 82, 0.068); color: #195E47; font-size: 0.74rem; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sx-drv-code { font-family: "JetBrains Mono", Inter, monospace; font-weight: 600; }
 .sx-tkr-cell { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .sx-tkr-code { font-family: "JetBrains Mono", Inter, monospace; font-weight: 600; font-size: 0.83rem; color: #141413; }
 .sx-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
@@ -1473,6 +1484,7 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
                 short_mv_usd += abs(mv_u)
 
         pre_withdraw_assets = cash_usd + mkt_val_usd
+        pre_withdraw_units = units
         if units > 1e-9:
             unit_nav = pre_withdraw_assets / units
             if unit_nav > 0:
@@ -1493,6 +1505,7 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
             "holdings": {k: v for k, v in holdings.items() if abs(v) > 1e-6},
             "pos_usd": pos_usd_map,
             "pos_local_px": pos_local_px,
+            "mkt_px_local": dict(last_px_local),
             "fx_to_usd": fx_today,
             "stale_tickers": stale_set,
             "cash_usd": cash_usd,
@@ -1500,6 +1513,7 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
             "total_assets": total_assets,
             "unit_nav": unit_nav,
             "units": units,
+            "pre_withdraw_units": pre_withdraw_units,
         }
         nav_rows.append({
             "Date": d_norm,
@@ -1519,182 +1533,6 @@ def calculate_full_history(df_trans, price_data, fx_data, spot_fx, sys_start_dat
         df_nav = df_nav.set_index("Date")
     df_tx_enriched = pd.DataFrame(enriched_tx_rows)
     return df_nav, daily_snapshots, df_tx_enriched
-
-
-def calculate_vwap_cost_basis(df_tx_enriched: pd.DataFrame, as_of_date=None):
-    if df_tx_enriched is None or df_tx_enriched.empty:
-        return {}
-    end_ts = pd.to_datetime(as_of_date).normalize() if as_of_date is not None else df_tx_enriched["Date_Norm"].max()
-    sub = df_tx_enriched[(df_tx_enriched["Date_Norm"] <= end_ts) & (df_tx_enriched["Ticker"] != "CASH")].copy()
-    if sub.empty:
-        return {}
-
-    result = {}
-    for ticker, grp in sub.groupby("Ticker", sort=False):
-        net_shares = 0.0
-        open_cost_local = 0.0
-        open_cost_usd = 0.0
-
-        for _, row in grp.iterrows():
-            s = float(row["Shares"])
-            p_loc = float(row["Price"])
-            fx_m = float(row.get("FX_To_USD", 1.0))
-            p_usd = p_loc * fx_m
-            prev_net = net_shares
-            raw_new_net = prev_net + s
-            new_net = 0.0 if _is_closing_dust(prev_net, raw_new_net, p_usd) else raw_new_net
-
-            if abs(prev_net) <= 1e-6:
-                net_shares = new_net
-                open_cost_local = abs(new_net) * p_loc
-                open_cost_usd = abs(new_net) * p_usd
-            elif abs(new_net) <= 1e-6:
-                net_shares = 0.0
-                open_cost_local = 0.0
-                open_cost_usd = 0.0
-            elif (prev_net > 0) == (new_net > 0):
-                if abs(new_net) > abs(prev_net):
-                    open_cost_local += abs(s) * p_loc
-                    open_cost_usd += abs(s) * p_usd
-                else:
-                    scale = abs(new_net) / abs(prev_net)
-                    open_cost_local *= scale
-                    open_cost_usd *= scale
-                net_shares = new_net
-            else:
-                rem = abs(new_net)
-                open_cost_local = rem * p_loc
-                open_cost_usd = rem * p_usd
-                net_shares = new_net
-
-        if abs(net_shares) > 1e-6:
-            result[ticker] = {
-                "vwap_local": open_cost_local / abs(net_shares),
-                "vwap_usd": open_cost_usd / abs(net_shares),
-                "direction": "多头" if net_shares > 0 else "空头",
-                "net_shares": net_shares,
-            }
-    return result
-
-
-def calculate_period_attribution(df_tx_enriched, daily_snapshots, start_date, end_date):
-    valid_dates = sorted(daily_snapshots.keys())
-    if not valid_dates:
-        return pd.DataFrame(), None, None, 0.0, 0.0
-
-    first_date = valid_dates[0]
-    start_ts = pd.to_datetime(start_date).normalize()
-    end_ts = pd.to_datetime(end_date).normalize()
-
-    elig_end = [d for d in valid_dates if d <= end_ts]
-    actual_end = elig_end[-1] if elig_end else valid_dates[-1]
-
-    elig_start = [d for d in valid_dates if d <= start_ts]
-    actual_start = elig_start[-1] if elig_start else first_date
-    if actual_start > actual_end:
-        actual_start = actual_end
-
-    snap_end = daily_snapshots[actual_end]
-    is_inception = actual_start <= first_date
-
-    if is_inception:
-        pos_usd_start = {}
-        holdings_start = {}
-        tx_mask = (df_tx_enriched["Date_Norm"] >= first_date) & (df_tx_enriched["Date_Norm"] <= actual_end)
-        period_tx = df_tx_enriched.loc[tx_mask]
-        cash_flows = period_tx[period_tx["Ticker"] == "CASH"]["Notional_USD"].sum() if not period_tx.empty else 0.0
-        base_capital = cash_flows if abs(cash_flows) > 1e-6 else max(abs(snap_end["total_assets"]), 1.0)
-        portfolio_period_pnl = snap_end["total_assets"] - cash_flows
-        period_twr = snap_end["unit_nav"] / 1.0 - 1.0
-    else:
-        snap_start = daily_snapshots[actual_start]
-        pos_usd_start = snap_start["pos_usd"]
-        holdings_start = snap_start["holdings"]
-        tx_mask = (df_tx_enriched["Date_Norm"] > actual_start) & (df_tx_enriched["Date_Norm"] <= actual_end)
-        period_tx = df_tx_enriched.loc[tx_mask]
-        cash_flows = period_tx[period_tx["Ticker"] == "CASH"]["Notional_USD"].sum() if not period_tx.empty else 0.0
-        base_capital = snap_start["total_assets"] if abs(snap_start["total_assets"]) > 1e-6 else 1.0
-        portfolio_period_pnl = (snap_end["total_assets"] - snap_start["total_assets"]) - cash_flows
-        u0 = snap_start["unit_nav"] if snap_start["unit_nav"] > 0 else 1.0
-        period_twr = snap_end["unit_nav"] / u0 - 1.0
-
-    stock_tx = period_tx[period_tx["Ticker"] != "CASH"] if not period_tx.empty else pd.DataFrame()
-    all_tickers = (
-        set(holdings_start.keys())
-        | set(snap_end["holdings"].keys())
-        | (set(stock_tx["Ticker"].unique()) if not stock_tx.empty else set())
-    )
-    all_tickers.discard("CASH")
-
-    rows = []
-    for t in sorted(all_tickers):
-        meta = get_market_meta(t)
-        val_s = float(pos_usd_start.get(t, 0.0))
-        val_e = float(snap_end["pos_usd"].get(t, 0.0))
-        qty_e = float(snap_end["holdings"].get(t, 0.0))
-        px_loc_e = float(snap_end["pos_local_px"].get(t, 0.0))
-
-        cost_buy_usd = 0.0
-        proceeds_sell_usd = 0.0
-        add_capital_usd = 0.0
-        if not stock_tx.empty:
-            t_sub = stock_tx[stock_tx["Ticker"] == t]
-            if not t_sub.empty:
-                buys = t_sub[t_sub["Action"] == "BUY"]
-                sells = t_sub[t_sub["Action"] == "SELL"]
-                cost_buy_usd = float(buys["Notional_USD"].abs().sum())
-                proceeds_sell_usd = float(sells["Notional_USD"].abs().sum())
-                for _, r_sub in t_sub.iterrows():
-                    eff_s = str(r_sub.get("Effect", "") or "")
-                    if eff_s in ("建仓做多", "加仓多头", "建仓做空", "加仓空头"):
-                        add_capital_usd += abs(float(r_sub["Notional_USD"]))
-                    elif eff_s in ("反手做多", "反手做空"):
-                        ps_s = r_sub.get("PostShares", np.nan)
-                        if not pd.isna(ps_s):
-                            add_capital_usd += (
-                                abs(float(ps_s))
-                                * float(r_sub["Price"])
-                                * float(r_sub.get("FX_To_USD", 1.0))
-                            )
-
-        net_invest_usd = cost_buy_usd - proceeds_sell_usd
-        pnl_usd = (val_e - val_s) - net_invest_usd
-        capital_used = abs(val_s) + add_capital_usd
-        if capital_used < 1e-6:
-            capital_used = max(cost_buy_usd, proceeds_sell_usd)
-        roi_pct = (pnl_usd / capital_used * 100.0) if capital_used > 1e-6 else 0.0
-        contrib_pct = (pnl_usd / base_capital * 100.0) if abs(base_capital) > 1e-6 else 0.0
-
-        is_dust = (abs(qty_e) < 0.5) and (abs(val_e) < 100.0)
-        if not is_dust and qty_e > 1e-6:
-            status = "多头"
-        elif not is_dust and qty_e < -1e-6:
-            status = "空头"
-        else:
-            status = "已平仓"
-            qty_e = 0.0
-            val_e = 0.0
-
-        rows.append({
-            "代码": t,
-            "市场": meta["market_cn"],
-            "市场码": meta["market"],
-            "币种": meta["ccy"],
-            "币种符号": meta["sym"],
-            "总盈亏": pnl_usd,
-            "贡献%": contrib_pct,
-            "资本收益率%": roi_pct,
-            "当前持仓": qty_e,
-            "现价原币": px_loc_e,
-            "当前市值": val_e,
-            "类型": status,
-            "价格来源": "昨收/成交价" if (t in snap_end["stale_tickers"]) else "行情",
-        })
-
-    df_perf = pd.DataFrame(rows)
-    if not df_perf.empty:
-        df_perf = df_perf.sort_values("总盈亏", ascending=False).reset_index(drop=True)
-    return df_perf, snap_end, actual_end, portfolio_period_pnl, period_twr
 
 
 # ==========================================
@@ -2869,9 +2707,23 @@ def get_twr_ret(days: int):
     return (unit_nav_now / u_past - 1.0) if u_past > 0 else None
 
 
+active_val_dates, all_daily_attr_map = build_all_daily_attributions(df_tx_enriched, daily_snapshots)
+latest_day_attr = all_daily_attr_map.get(active_val_dates[-1]) if active_val_dates else None
+
 ret_1d = None
+d1_tip_attr = ""
 bday_nav_df = df_nav_full[df_nav_full.index.dayofweek < 5]
-if len(bday_nav_df) >= 2:
+if latest_day_attr and (not latest_day_attr["is_inception"] or latest_day_attr["has_equity"]):
+    ret_1d = float(latest_day_attr["day_twr_ret"])
+    d1_tips = [f"{latest_day_attr['date_str']} 净盈亏 {fmt_signed_money(latest_day_attr['day_pnl_usd'], 0)}"]
+    if latest_day_attr.get("top_up"):
+        u_t0, u_c0, _ = latest_day_attr["top_up"][0]
+        d1_tips.append(f"头号拉动 {u_t0} {u_c0:+.2f}%")
+    if latest_day_attr.get("top_down"):
+        d_t0, d_c0, _ = latest_day_attr["top_down"][0]
+        d1_tips.append(f"主要拖累 {d_t0} {d_c0:+.2f}%")
+    d1_tip_attr = f' title="{h_esc(" · ".join(d1_tips))}"'
+elif len(bday_nav_df) >= 2:
     u_prev_bday = float(bday_nav_df["Unit NAV"].iloc[-2])
     u_curr_bday = float(bday_nav_df["Unit NAV"].iloc[-1])
     if u_prev_bday > 0:
@@ -2906,7 +2758,7 @@ else:
 si_cls = pill_cls_for_pnl(since_incept_twr)
 si_txt = f"成立以来 {since_incept_twr * 100:+.2f}%"
 d1_html = (
-    f'<span style="font-size:0.76rem;color:{color_for_pnl(ret_1d)};font-weight:600;">日 {ret_1d * 100:+.2f}%</span>'
+    f'<span{d1_tip_attr} style="font-size:0.76rem;color:{color_for_pnl(ret_1d)};font-weight:600;cursor:help;">日 {ret_1d * 100:+.2f}%</span>'
     if ret_1d is not None
     else ""
 )
@@ -3102,11 +2954,12 @@ if not df_perf_period.empty:
 
 
 # ==========================================
-# 12. 四大核心工作区 Tabs（去冗余 · 首屏直出）
+# 12. 五大核心工作区 Tabs（去冗余 · 首屏直出）
 # ==========================================
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab_daily, tab3, tab4 = st.tabs([
     "净值与风险",
     "持仓台账与敞口",
+    "每日净值拆解",
     "区间盈亏归因",
     "交易流水",
 ])
@@ -3784,6 +3637,22 @@ with tab2:
                     st.plotly_chart(fig_c, use_container_width=True, config={"displayModeBar": False})
                 else:
                     st.info("暂无可计算成本的股票持仓。")
+
+
+# ------------------------------------------
+# TAB DAILY: 每日净值变动精算拆解与逐日贡献复盘
+# ------------------------------------------
+with tab_daily:
+    render_daily_attribution_tab(
+        active_val_dates=active_val_dates,
+        all_daily_attr_map=all_daily_attr_map,
+        filter_start_ts=filter_start_ts,
+        filter_end_ts=filter_end_ts,
+        ui_pills_fn=ui_pills,
+        make_bar_marker_fn=make_bar_marker,
+        calc_hbar_range_fn=calc_hbar_range,
+        apply_chart_style_fn=apply_chart_style,
+    )
 
 
 # ------------------------------------------
